@@ -1,0 +1,75 @@
+# Tom Clancy's Splinter Cell - XBE Recomp
+
+An unofficial native Windows port of the original Xbox version of Tom Clancy's Splinter Cell (USA, 2002).
+
+This port was created using the [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp) tool.
+
+> [!NOTE]
+> This project does not include any game assets. You must provide the files from your own legally acquired copy of the game.
+
+## Playing
+
+Needs 64-bit Windows 10 or later and Direct3D 12, Direct3D 11 or Vulkan 1.3.
+
+- Download the zip from [Releases](https://github.com/jeremybris/SplinterCell-Recompiled/releases) and extract all of it to a folder you can write to.
+- Put your disc image (`.iso`) of the USA release in the `assets` folder beside `SplinterCell.exe`, or start with `--game "D:\Games\SplinterCell.iso"`.
+- Run `SplinterCell.exe`. The first start builds the game's code from your copy, which can take a few minutes. This only happens once for each version.
+- Settings, saves and logs stay in the same folder. When you update, copy `hdd` and `settings.toml` over.
+- **Settings > RECOMP**, in the main menu and the pause menu, has the same settings as F10: resolution, widescreen, display mode and the rest. Press A on the tab, Up / Down to choose, Left / Right or A to change, B to go back. Changes apply at once.
+- **F10** opens Recomp Settings anywhere.
+- **QUIT GAME**, in the main menu and below EXIT in the pause menu, closes the game after asking. EXIT goes back to the main menu. Alt+F4 closes the game too, without asking.
+- Starting a level closes the window and opens it again for a moment: the original restarts itself there too.
+
+## Features
+
+- **Display** - Monitor, display mode (borderless by default), resolution, render resolution, V-Sync, HDR output, frame rate limit, colour blind modes.
+- **Graphics** - DirectX 12, DirectX 11 or Vulkan, MSAA, anisotropic filtering.
+- **Widescreen** - A wider view in levels when the resolution is wide. The HUD, the pause menu and the rifle scope keep their shape, in the middle 4:3 part of the picture. The main menu and movies stay 4:3.
+- **Mouse look** - Turns the view directly. Sensitivity and Invert Mouse are in Recomp Settings.
+- **Skip Intro Videos** - On by default.
+- **Skip Mission Videos** - HOLD A (default): hold A for a second to skip a mission video, a short press does nothing. PRESS A: a short press skips it, as on the Xbox. START skips it either way.
+- **Texture replacement and dumping** - `textures\replacement` and `textures\dumps`.
+
+### Keyboard and mouse
+
+| Key | Xbox button | In play |
+|---|---|---|
+| W A S D | Left stick | Move |
+| Mouse | Right stick | Look |
+| Left button | Right trigger | Fire |
+| Right button | Left trigger | Secondary fire |
+| F, middle button | Y | Aim |
+| E, Enter | X | Interact |
+| Space | A | Jump, select in menus |
+| C, left Ctrl | B | Crouch, back in menus |
+| Q, G | White | Quick inventory |
+| R | Black | |
+| V / Z | Left / right stick click | |
+| 1 2 3 4, arrows | D-pad | Left: night vision, right: thermal vision |
+| Esc / Tab | START / BACK | Pause / BACK |
+
+## Building
+
+Needs Visual Studio 2022 with Desktop development with C++, the C++ Clang tools and the C++ CMake tools. Put your disc image in `assets` as `SplinterCell.iso`, with its `default.xbe` beside it (`tools\xiso.py` can take it out), and run `tools\build.bat`. The program is written to `out\build\release`. `release.bat v0.1.0` packs it into a zip, without any game code.
+
+## Status
+
+Checked with scripted input: all 24 maps start and draw on Direct3D 12. Logos and intro movie, main menu, new profile, profile kept after a restart, briefing, the first cutscene, saving a checkpoint and loading it back into play. Moving, aiming, firing, pause menu, night and thermal vision, mouse look, widescreen at 1280x720, and Recomp Settings. The RECOMP tab from the main menu and the pause menu: resolution and widescreen changed in play. Widescreen against 4:3: HUD, messages, pause menu with its inventory films, rifle aiming, scope, sticky and diversion cameras, optic cable, laser microphone, lock pick, keypad, retinal scanner, mission failed, night and thermal vision. QUIT GAME from the main menu, in a level and after loading a checkpoint: YES, NO, B and START. Mission videos: held A, short presses, START, both settings, and one hold through two videos in a row. The level clock runs at real speed. Direct3D 11 and Vulkan match Direct3D 12 in one level.
+
+Not checked yet: finishing a level and moving on to the next, a full playthrough, a real controller, sound by ear, fullscreen and borderless, frame rate on an otherwise idle PC. The reverb of the original is missing. Xbox Live does not work, so DOWNLOAD LEVELS is left out of the main menu.
+
+## Testing tools
+
+- `tools\test.sh <name> <seconds,...> [level] [input script]` runs a separate copy and saves pictures to `analysis\`. See the notes at its top.
+- `tools\scripts` holds the input scripts for it, for example `tools/test.sh quit 6,11,16 "" tools/scripts/quit-main.txt`.
+- `tools\sweep.sh` starts the levels, `tools\save_test.py` saves a checkpoint, `tools\panel_test.py` pictures Recomp Settings, `tools\clock.py` measures the level clock, `tools\turn.py` reads the view's angles.
+- `SC_LEVEL=1_1_0Tbilisi` in the environment starts in that map. There is no profile then, so saving a checkpoint fails.
+
+## Credits
+
+- [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp), the recompiler and runtime this is built on.
+- The libraries the SDK uses are listed in [sdk/THIRD_PARTY.txt](sdk/THIRD_PARTY.txt).
+
+## Licence
+
+MIT, see [LICENSE](LICENSE). The SDK in `sdk/` has its own, [sdk/LICENSE](sdk/LICENSE). None of this covers the game, which belongs to its owners.
