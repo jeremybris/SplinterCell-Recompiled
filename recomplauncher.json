@@ -25,9 +25,9 @@
       },
       "dumps": [
         {
-          "name": "USA (XISO)",
-          "size": 2947678208,
-          "crc32": "3f314458"
+          "name": "USA",
+          "size": 7825162240,
+          "crc32": "6ef5be41"
         }
       ]
     }
@@ -38,7 +38,8 @@
     ],
     "args": [
       "--game={input:game}"
-    ]
+    ],
+    "opens": "game"
   },
   "prepare": {
     "program": [
