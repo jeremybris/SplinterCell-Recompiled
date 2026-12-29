@@ -2,6 +2,8 @@
 
 An unofficial native Windows port of the original Xbox version of Tom Clancy's Splinter Cell (USA, 2002).
 
+<a href="https://recomplauncher.com"><picture><source media="(prefers-color-scheme: dark)" srcset="https://recomplauncher.com/assets/press/launcher/badge-light.svg"><img alt="Get it on RecompLauncher" src="https://recomplauncher.com/assets/press/launcher/badge-dark.svg" height="48"></picture></a>
+
 This port was created using the [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp) tool.
 
 > [!NOTE]
@@ -19,6 +21,10 @@ Needs 64-bit Windows 10 or later and Direct3D 12, Direct3D 11 or Vulkan 1.3.
 - **F10** opens Recomp Settings anywhere.
 - **QUIT GAME**, in the main menu and below EXIT in the pause menu, closes the game after asking. EXIT goes back to the main menu. Alt+F4 closes the game too, without asking.
 - Starting a level closes the window and opens it again for a moment: the original restarts itself there too.
+
+### With RecompLauncher
+
+The release zip carries a `recomplauncher.json`, so [RecompLauncher](https://recomplauncher.com) can ask for your disc image (or a folder of its files), build the game's code without a window, show the settings on the game's page and back up your saves. The game then keeps everything it writes (settings, saves, logs, caches, texture packs and the built code) in `recompdata` inside its folder instead of beside the exe. To carry on from a copy you ran without the launcher, copy its `hdd` folder and `settings.toml` into `recompdata`.
 
 ## Features
 
@@ -54,9 +60,9 @@ Needs Visual Studio 2022 with Desktop development with C++, the C++ Clang tools 
 
 ## Status
 
-Checked with scripted input: all 24 maps start and draw on Direct3D 12. Logos and intro movie, main menu, new profile, profile kept after a restart, briefing, the first cutscene, saving a checkpoint and loading it back into play. Moving, aiming, firing, pause menu, night and thermal vision, mouse look, widescreen at 1280x720, and Recomp Settings. The RECOMP tab from the main menu and the pause menu: resolution and widescreen changed in play. Widescreen against 4:3: HUD, messages, pause menu with its inventory films, rifle aiming, scope, sticky and diversion cameras, optic cable, laser microphone, lock pick, keypad, retinal scanner, mission failed, night and thermal vision. QUIT GAME from the main menu, in a level and after loading a checkpoint: YES, NO, B and START. Mission videos: held A, short presses, START, both settings, and one hold through two videos in a row. The level clock runs at real speed. Direct3D 11 and Vulkan match Direct3D 12 in one level.
+Checked with scripted input: all 24 maps start and draw on Direct3D 12. Logos and intro movie, main menu, new profile, profile kept after a restart, briefing, the first cutscene, saving a checkpoint and loading it back into play. Moving, aiming, firing, pause menu, night and thermal vision, mouse look, widescreen at 1280x720, and Recomp Settings. The RECOMP tab from the main menu and the pause menu: resolution and widescreen changed in play. Widescreen against 4:3: HUD, messages, pause menu with its inventory films, rifle aiming, scope, sticky and diversion cameras, optic cable, laser microphone, lock pick, keypad, retinal scanner, mission failed, night and thermal vision. QUIT GAME from the main menu, in a level and after loading a checkpoint: YES, NO, B and START. Mission videos: held A, short presses, START, both settings, and one hold through two videos in a row. The level clock runs at real speed. Direct3D 11 and Vulkan match Direct3D 12 in one level. With the arguments and folder RecompLauncher gives it: building the code, starting the build again when it is done, four wrong copies refused, settings read from its file, a checkpoint loaded from an image laid out like a full disc dump, and QUIT GAME.
 
-Not checked yet: finishing a level and moving on to the next, a full playthrough, a real controller, sound by ear, fullscreen and borderless, frame rate on an otherwise idle PC. The reverb of the original is missing. Xbox Live does not work, so DOWNLOAD LEVELS is left out of the main menu.
+Not checked yet: finishing a level and moving on to the next, a full playthrough, a real controller, sound by ear, fullscreen and borderless, frame rate on an otherwise idle PC, RecompLauncher itself, Linux through Proton. The reverb of the original is missing. Xbox Live does not work, so DOWNLOAD LEVELS is left out of the main menu.
 
 ## Testing tools
 
