@@ -15,6 +15,7 @@
 #include <string>
 
 #include "core/log.h"
+#include "cursor.h"
 #include "menu.h"
 
 using namespace kernel;
@@ -374,7 +375,7 @@ X86_FUNC(sub_00172A42) {
 X86_EXTERN_FUNC(__imp__sub_00166D27);
 X86_FUNC(sub_00166D27) {
     const uint32_t menu = ctx.ecx, canvas = R32(ctx.esp + 4);
-    const int x = int(R32(ctx.esp + 8)), y = int(R32(ctx.esp + 12));
+    const int x = int(R32(ctx.esp + 8)), y = int(R32(ctx.esp + 12)), w = int(R32(ctx.esp + 16));
     if (g_standing_in) g_standing_in->Swap();
     __imp__sub_00166D27(ctx, base);
     if (g_latest.there) {
@@ -386,4 +387,5 @@ X86_FUNC(sub_00166D27) {
         Draw(ctx, canvas, x + 20, line, GuestText("LATEST: " + g_latest.label));
     }
     if (g_standing_in) g_standing_in->Swap();
+    cursor::AddList(menu, x, y + 5, w, 2 * TextHeight(ctx, canvas), 0, g_latest.there ? 4 : 3, kChosen, InList(menu));
 }

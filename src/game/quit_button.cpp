@@ -7,6 +7,7 @@
 // DOWNLOAD LEVELS is left out of the main menu: it starts a program of Xbox Live's that this port does not have.
 #include "app/app.h"
 #include "core/log.h"
+#include "cursor.h"
 #include "menu.h"
 
 using namespace kernel;
@@ -115,6 +116,10 @@ X86_FUNC(sub_0016118E) {
     const int middle = x + w / 2, first = y + 55, pitch = 28;
     for (uint32_t i = 0; i < 4; ++i) Line(ctx, menu, canvas, middle, first + pitch * int(i), Localized(ctx, canvas, names[i]), i == chosen);
     Line(ctx, menu, canvas, middle, first + pitch * 4, GuestText("QUIT GAME"), chosen == kMainQuit);
+    for (int i = 0; i < 5; ++i) {
+        const cursor::Steps there = cursor::Moves(i - int(std::min(chosen, 4u)), kUp, kDown);
+        cursor::Add({x + 0x39, first + pitch * i - pitch / 2, 0x196, pitch, there, cursor::Then(there, kA)});
+    }
     Return(ctx, 0, 5);
 }
 
@@ -178,6 +183,7 @@ X86_FUNC(sub_00159831) {
         else Virtual(ctx, canvas, kSetColor, {0x4D, 0x4D, 0x4D, 0xFF});
         Draw(ctx, canvas, middle - tw / 2, line, text);
     }
+    cursor::AddList(menu, middle - box / 2, line - pitch * count - 4, box, pitch, 0, count, kPauseChosen, int32_t(R32(menu + kPauseOnTab)) > -1);
     Return(ctx, 0, 5);
 }
 
@@ -201,4 +207,5 @@ X86_FUNC(sub_0016E0FE) {
         This(ctx, 0x172D6E, menu, {canvas, 0, GuestText("Are you sure you want to quit the game?"), 0, 0, 0, 0, 0, 0});
     }
     __imp__sub_0016E0FE(ctx, base);
+    cursor::PageDone(menu);
 }

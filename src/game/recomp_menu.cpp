@@ -10,6 +10,7 @@
 
 #include "app/panel.h"
 #include "core/log.h"
+#include "cursor.h"
 #include "menu.h"
 
 using namespace kernel;
@@ -132,6 +133,11 @@ X86_FUNC(sub_001618E0) {
         else if (on_tabs) Highlight(ctx, menu, canvas, middle - 70, text_y, 140);
         else W32(canvas + kColor, R32(canvas + kDark));
         Draw(ctx, canvas, left, text_y, name ? name : GuestText("RECOMP"));
+        const int by = i - int(R32(menu + kTab));
+        cursor::Area tab{middle - w / (2 * kTabs), y, w / kTabs, h, {}, {}};
+        if (!on_tabs && by) tab.click = {{kB}}, tab.again = true;
+        else if (on_tabs) tab.click = cursor::Moves(by, kLeft, kRight);
+        cursor::Add(tab);
     }
     Return(ctx, 0, 5);
 }
@@ -140,9 +146,14 @@ X86_FUNC(sub_001618E0) {
 X86_EXTERN_FUNC(__imp__sub_00165DD5);
 X86_FUNC(sub_00165DD5) {
     const uint32_t menu = ctx.ecx, canvas = R32(ctx.esp + 4);
-    if (R32(menu + kTab) != kRecomp) return __imp__sub_00165DD5(ctx, base);
+    const bool ours = R32(menu + kTab) == kRecomp;
     const int x = int(R32(ctx.esp + 8)), y = int(R32(ctx.esp + 12)), w = int(R32(ctx.esp + 16)), h = int(R32(ctx.esp + 20));
     const bool in_page = R32(menu + kChosen) != 0;
+    if (!ours) {  // the three lines of VIDEO
+        __imp__sub_00165DD5(ctx, base);
+        cursor::AddList(menu, x, y + 12, w, 43, 1, 3, kChosen, in_page);
+        return;
+    }
     if (g_rows.empty() || ++g_age >= 30) ReadRows();  // the F10 panel can change a setting too
     Frame(ctx, menu, canvas, x, y, w, h, in_page);
     W32(canvas + kFont, R32(canvas + kBigFont));
@@ -155,6 +166,10 @@ X86_FUNC(sub_00165DD5) {
         const std::string value = Short(g_rows[size_t(i)].value);
         const uint32_t text = GuestText(chosen && !g_rows[size_t(i)].greyed ? "<" + value + ">" : value);
         Draw(ctx, canvas, x + w - 20 - TextWidth(ctx, canvas, text), row_y, text);
+        // the value goes back by a click on its < and on by one anywhere else
+        const cursor::Steps there = in_page ? cursor::Moves(i - g_row, kUp, kDown) : cursor::Steps{};
+        cursor::Add({x, row_y - 4, w, kRowPitch, there, cursor::Then(there, kA), !in_page});
+        if (chosen) cursor::Add({x + w - 34 - TextWidth(ctx, canvas, text), row_y - 4, 34, kRowPitch, {}, {{kLeft}}});
     }
     Return(ctx, 0, 5);
 }

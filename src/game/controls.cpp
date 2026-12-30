@@ -9,8 +9,10 @@
 #include <initializer_list>
 #include <string>
 
+#include "app/app.h"
 #include "common/controls.h"
 #include "core/log.h"
+#include "cursor.h"
 #include "menu.h"
 #include "unreal.h"
 
@@ -149,6 +151,10 @@ X86_FUNC(sub_00012440) {
 
     for (int n = controls::TakeWheel(); n; n += n > 0 ? -1 : 1) game_controls::Tap(ctx, viewport, n > 0 ? 0xD4 : 0xD6);  // D-pad up, down
     if (const int button = controls::TakeKeypad(); button >= 0) PressKeypad(ctx, viewport, player, button);
+    const View view = controls::CurrentView();
+    app::g_menu_cursor = view == View::Menu || view == View::Typing;
+    if (app::g_menu_cursor) cursor::Work(ctx, viewport);
+    else cursor::Forget();
     while (const int c = controls::TakeTyped()) {
         const uint32_t menu = NamePage(player);  // gone after ENTER
         if (menu) Type(ctx, menu, c);

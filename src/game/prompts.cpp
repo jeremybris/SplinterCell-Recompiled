@@ -2,10 +2,12 @@
 // a press on a controller: the line of buttons at the bottom of a menu, and INTERACT in play.
 #include <cmath>
 #include <cstring>
+#include <cctype>
 #include <string>
 
 #include "common/bindings.h"
 #include "common/controls.h"
+#include "cursor.h"
 #include "menu.h"
 #include "unreal.h"
 
@@ -23,24 +25,48 @@ uint32_t g_icons = 0;     // the textures a script draws one of, 0 while none do
 // both 0 for none, the rightmost last; ret 0x3C). It measures each text and puts the picture after it.
 X86_EXTERN_FUNC(__imp__sub_00171E72);
 X86_FUNC(sub_00171E72) {
-    constexpr uint32_t kSlots = 5, kFirst = 5, kMax = 64;
-    static const char* const kKeys[kSlots + 1] = {"", "ENTER", "ESC", "Q", "R", "P"};  // of A, B, X, Y and START; see pad_input.cpp
+    constexpr uint32_t kSlots = 5, kFirst = 5, kMax = 64, kSmallFont = 0x2C;
+    constexpr int kPicture = 22, kGap = 34, kEdge = 14;
+    static const char* const kNames[kSlots + 1] = {"", "ENTER", "ESC", "Q", "R", "P"};  // of A, B, X, Y and START; see pad_input.cpp
+    static constexpr uint32_t kKeys[kSlots + 1] = {0, kA, kB, 0xA, 0xB, kStart};
     static const uint32_t text = mem::AllocSystem(kSlots * kMax * 2);
-    if (controls::KeyboardLast()) {
-        const uint32_t args = ctx.esp + 4;
-        for (uint32_t slot = 0; slot < kSlots; ++slot) {
-            const uint32_t at = args + 4 * (kFirst + 2 * slot), picture = R32(at), words = R32(at + 4);
-            if (!picture || picture > kSlots || !words) continue;
-            const uint32_t to = text + slot * kMax * 2;
-            uint32_t n = 0;
-            for (uint32_t c; n < kMax - 12 && (c = R16(words + 2 * n)); ++n) W16(to + 2 * n, uint16_t(c));
-            for (const char c : std::string(": ") + kKeys[picture]) W16(to + 2 * n++, uint8_t(c));
-            W16(to + 2 * n, 0);
-            W32(at + 4, to);
-        }
-        W32(args + 12, R32(args + 12) + 22);  // the room of the picture that is not there
-        g_names = true;
+    const uint32_t menu = ctx.ecx, args = ctx.esp + 4, canvas = R32(args);
+    const int x = int(R32(args + 4)), y = int(R32(args + 8)), w = int(R32(args + 12)), h = int(R32(args + 16));
+    const bool names = controls::KeyboardLast();
+    W32(canvas + kFont, R32(canvas + kSmallFont));
+
+    int widths[kSlots] = {};
+    auto name = [&](uint32_t slot, bool with_key) {
+        const uint32_t at = args + 4 * (kFirst + 2 * slot), picture = R32(at), words = R32(at + 4);
+        if (!picture || picture > kSlots || !words) return;
+        const uint32_t to = text + slot * kMax * 2;
+        uint32_t n = 0;
+        for (uint32_t c; n < kMax - 12 && (c = R16(words + 2 * n)); ++n) W16(to + 2 * n, uint16_t(c));
+        if (names && with_key)
+            for (const char c : std::string(": ") + kNames[picture]) W16(to + 2 * n++, uint8_t(c));
+        W16(to + 2 * n, 0);
+        widths[slot] = TextWidth(ctx, canvas, to);
+        if (names) W32(at + 4, to);
+    };
+    const uint32_t last = R32(args + 4 * (kFirst + 2 * (kSlots - 1)) + 4);
+    for (uint32_t slot = 0; slot < kSlots; ++slot) name(slot, true);
+    // HOW TO USE ME is too long with its key: the one in the middle comes first
+    if (names && widths[2] && widths[4] && x + w / 2 + widths[2] / 2 > x + w - kEdge - widths[4]) {
+        W32(args + 4 * (kFirst + 2 * (kSlots - 1)) + 4, last);
+        name(kSlots - 1, false);
     }
+
+    // where the function puts them: two from the left, one in the middle, two from the right
+    const int picture = names ? 0 : kPicture, right = x + w - kEdge, middle = x + w / 2;
+    const int left[kSlots] = {x + kEdge, x + kEdge + widths[0] + kGap, middle - (widths[2] + picture) / 2,
+                              right - widths[4] - kGap - widths[3] - picture, right - widths[4] - picture};
+    for (uint32_t slot = 0; slot < kSlots; ++slot) {
+        const uint32_t icon = R32(args + 4 * (kFirst + 2 * slot));
+        if (icon && icon <= kSlots && widths[slot]) cursor::Add({left[slot] - 4, y, widths[slot] + picture + 8, h, {}, {{kKeys[icon]}}, false, true});
+    }
+    if (names) W32(args + 12, uint32_t(w + kPicture));  // the room of the picture that is not there
+    g_names = names;
+    ctx.ecx = menu;
     __imp__sub_00171E72(ctx, base);
     g_names = false;
 }
@@ -82,4 +108,19 @@ X86_FUNC(sub_0014DC40) {
         }
     }
     __imp__sub_0014DC40(ctx, base);
+}
+
+// A text of the game's by its name: 0x14D9C0 (name; ret 4). The pause menu's tabs say to press the A button; only the English text is known here
+X86_EXTERN_FUNC(__imp__sub_0014D9C0);
+X86_FUNC(sub_0014D9C0) {
+    constexpr uint32_t kHelp = 0x282D5C;  // HELP_BUTTON
+    const bool help = R32(ctx.esp + 4) == kHelp && controls::KeyboardLast();
+    __imp__sub_0014D9C0(ctx, base);
+    if (!help) return;
+    std::string text;
+    for (uint32_t at = ctx.eax; at && R16(at) && text.size() < 60; at += 2) text += char(R16(at));
+    const std::string button = "THE A BUTTON";
+    std::string upper = text;
+    for (char& c : upper) c = char(std::toupper(uint8_t(c)));
+    if (const size_t at = upper.find(button); at != std::string::npos) ctx.eax = GuestText(text.replace(at, button.size(), "ENTER"));
 }
