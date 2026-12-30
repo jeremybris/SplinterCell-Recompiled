@@ -368,6 +368,7 @@ float ZScale(const gpu::Surface& zs) {
 }
 
 bool g_own_constants = false;  // D3DSCM_NORESERVEDCONSTANTS: c-38 and c-37 are the title's
+float g_view_scale = 1.0f;     // d3d::ViewScale
 
 // c-38 and c-37 hold the viewport scale and offset, as D3D_GetViewportOffsetAndScale computes them
 void UpdateViewportConstants() {
@@ -375,7 +376,7 @@ void UpdateViewportConstants() {
     g_state.zscale = ZScale(g_state.zs);
     float hw = v.w * 0.5f, hh = v.h * 0.5f;
     if (!g_own_constants) {
-        g_state.vsc[58] = {hw, -hh, (v.max_z - v.min_z) * g_state.zscale, 0};
+        g_state.vsc[58] = {hw * g_view_scale, -hh * g_view_scale, (v.max_z - v.min_z) * g_state.zscale, 0};
         g_state.vsc[59] = {v.x + g_state.ss_offset_x + hw, v.y + g_state.ss_offset_y + hh, v.min_z * g_state.zscale, 0};
     }
     // the viewport as the library's SetViewport stores it, for inlined readers
@@ -513,6 +514,13 @@ void VerticalBlank(X86Context& ctx) {
 
 gpu::State& State() { return g_state; }
 std::recursive_mutex& Lock() { return g_lock; }
+
+void ViewScale(float xy) {
+    std::lock_guard<std::recursive_mutex> lock(g_lock);
+    Walk(Dev(kDevPush));  // primitives pushed before it keep the old scale
+    g_view_scale = xy;
+    UpdateViewportConstants();
+}
 
 void Post(uint32_t id, const float* p, uint32_t n) {
     std::lock_guard<std::recursive_mutex> lock(g_lock);
