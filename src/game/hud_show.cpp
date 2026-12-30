@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <string>
 
+#include "common/bindings.h"
+#include "common/controls.h"
 #include "common/enhanced.h"
 #include "hud_shown.h"
 #include "script.h"
@@ -26,10 +28,15 @@ enhanced::Option g_crosshair{"HUD", "show_crosshair", "SHOW THE CROSSHAIR", true
 enhanced::Option g_scope{"HUD", "show_scope", "SHOW THE SCOPE", true};
 enhanced::Option g_persistent{"HUD", "persistent_hud", "HUD IN GADGET VIEWS", false};
 
+bool g_hidden = false;  // by the key SHOW / HIDE HUD, until it is pressed again or the program starts the next level
+script::Tick g_key{[](const script::Moment&) {
+    if (controls::TakeAction(bindings::kHud)) g_hidden = !g_hidden;
+}};
+
 }  // namespace
 
 bool hud::Shown(Part part) {
-    if (!g_all.On()) return false;
+    if (g_hidden || !g_all.On()) return false;
     switch (part) {
         case Part::All: return true;
         case Part::LifeBar: return g_life.On();
@@ -114,7 +121,7 @@ script::Hook g_slavery{"EchelonMainHUD.s_Slavery.PostRender", [](script::Frame& 
     hud::life_drawn = g_messages_drawn = g_stealth_drawn = false;
     f.Original();
     const Ref hud = f.self, pc = script::Player(), canvas = f.Get<Ref>("C");
-    if (!g_persistent.On() || !g_all.On() || !pc || !f.In("s_Slavery")) return;
+    if (!g_persistent.On() || !hud::Shown(Part::All) || !pc || !f.In("s_Slavery")) return;
     static const char* const kGadgets[] = {"s_OpticCable", "s_Zooming", "s_SplitZooming", "s_Grab", "s_RetinalScanner", "s_LaserMicTargeting",
                                            "s_UsingPalm", "s_PlayerSniping"};
     const std::string state = script::Call(pc, "GetStateName").Get<script::Name>().Text();

@@ -22,6 +22,8 @@ void Page(script::Frame& f) {
     const std::string name = Get<std::string>(info, "PlayerName");
     if (!canvas || !info || name.empty()) return;
     X86Context& ctx = script::Context();
+    script::Call(canvas, "SetOrigin", {0.0f, 0.0f});  // a page of the menu may have left its own
+    script::Call(canvas, "SetClip", {640.0f, 480.0f});
     constexpr uint32_t kSmallFont = 0x2C;
     constexpr int kY = 393;
     W32(canvas + kFont, R32(canvas + kSmallFont));
@@ -53,19 +55,40 @@ bool Announced(Ref pc) {  // the message that data was found is on the screen
     return false;
 }
 
-script::Hook g_open{"EchelonMainHUD.s_GameMenu.BeginState", [](script::Frame& f) {
-    const Ref pc = script::Player(), menu = Get<Ref>(f.self, "GameMenuHUD");
-    const bool open = g_quick.On() && pc && menu && Get<bool>(pc, "bNewRecon") && Announced(pc);
-    f.Original();
-    if (!open) return;
-    Ref recon = 0;
-    int at = -1;
-    Ref node = Get<Ref>(Get<Ref>(pc, "ReconList"), "FirstNode");
-    for (int i = 0; node && i < 200; ++i, node = Get<Ref>(node, "NextNode")) {
+// the last line of the page DATA, and its number
+Ref Newest(Ref pc, int& at) {
+    Ref recon = 0, node = Get<Ref>(Get<Ref>(pc, "ReconList"), "FirstNode");
+    at = -1;
+    for (int i = 0; node && i < 500; ++i, node = Get<Ref>(node, "NextNode")) {
         recon = Get<Ref>(node, "Data");
         at = i;
     }
-    if (!recon || Get<bool>(recon, "bIsRead")) return;
+    return recon;
+}
+
+// Notes and goals are announced in the same words, so what came as data is remembered for half a minute. In its first
+// seconds a level gives Sam data of its own
+constexpr float kStart = 3, kRecent = 30;
+Ref g_new = 0;
+float g_when = 0;
+script::OnLevel g_level{[](bool) { g_new = 0; }};
+void Added(script::Frame& f) {
+    f.Original();
+    int at;
+    g_when = Get<float>(script::Level(), "TimeSeconds");
+    g_new = g_when < kStart ? 0 : Newest(f.self, at);
+}
+script::Hook g_text{"EPlayerController.AddReconText", Added};
+script::Hook g_recon{"EPlayerController.AddRecon", Added};
+
+script::Hook g_open{"EchelonMainHUD.s_GameMenu.BeginState", [](script::Frame& f) {
+    const Ref pc = script::Player(), menu = Get<Ref>(f.self, "GameMenuHUD");
+    const bool open = g_quick.On() && pc && menu && g_new && Get<bool>(pc, "bNewRecon") && Announced(pc);
+    f.Original();
+    if (!open) return;
+    int at;
+    const Ref recon = Newest(pc, at);
+    if (recon != g_new || Get<float>(script::Level(), "TimeSeconds") - g_when > kRecent || Get<bool>(recon, "bIsRead")) return;
     // what the page does at 0x15A9AE for the button on a line of its list
     Set(menu, "TitleSectionGameInfo", 2);
     Set(menu, "bInsideSubMenu", true);
