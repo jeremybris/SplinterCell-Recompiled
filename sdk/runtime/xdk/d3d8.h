@@ -7,6 +7,8 @@ namespace d3d {
 
 gpu::State& State();
 std::recursive_mutex& Lock();
+// the picture of the draws that follow, grown about the middle of the viewport, by way of the projection
+void ViewScale(float xy);
 // n values for the render hooks' Command, reached in order with the draws made before and after
 void Post(uint32_t id, const float* p = nullptr, uint32_t n = 0);
 

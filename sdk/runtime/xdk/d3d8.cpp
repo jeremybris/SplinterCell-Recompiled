@@ -1174,18 +1174,37 @@ HLE_STDCALL(D3DDevice_SetTextureStageStateNotInline, 3) {
 // (view 2, projection 3, texture 16, world 256). The device copy is what GetTransform reads.
 constexpr uint32_t kProjection = 1;
 
+constexpr uint32_t kProjectionSlot = 3;  // D3DTS_PROJECTION in the renderer's numbering
+float g_view_scale = 1.0f;  // ViewScale
+
+void ScaleProjection() {
+    if (g_view_scale == 1.0f) return;
+    for (int i = 0; i < 16; i += 4) {
+        g_state.transforms[kProjectionSlot][i] *= g_view_scale;
+        g_state.transforms[kProjectionSlot][i + 1] *= g_view_scale;
+    }
+}
+
+void d3d::ViewScale(float xy) {
+    std::lock_guard<std::recursive_mutex> lock(g_lock);
+    Walk(Dev(kDevPush));  // primitives pushed before it keep the old scale
+    g_view_scale = xy;
+    std::memcpy(g_state.transforms[kProjectionSlot].data(), HostPtr(kDevice + kDevTransforms + kProjection * 64), 64);
+    ScaleProjection();
+}
+
 HLE_STDCALL(D3DDevice_SetTransform, 2) {
     uint32_t t = a[0];
     if (t >= 10) return 0;
     std::memcpy(HostPtr(kDevice + kDevTransforms + t * 64), HostPtr(a[1]), 64);
     uint32_t pc = t < 2 ? t + 2 : t < 6 ? t + 14 : t + 250;
     std::memcpy(g_state.transforms[pc].data(), HostPtr(a[1]), 64);
+    if (t == kProjection) ScaleProjection();
     // the library's projection times viewport matrix, which titles read for their own vertex programs
     if (t == kProjection && HAS(D3D_UpdateProjectionViewport)) GUEST_CALL(D3D_UpdateProjectionViewport, ctx, {});
     return 0;
 }
 
-constexpr uint32_t kProjectionSlot = 3;  // D3DTS_PROJECTION in the renderer's numbering
 constexpr uint32_t kZUseW = 2;           // D3DZB_USEW
 
 // the far w D3DDevice_SetTransform finds in a projection, 1 when it has none
