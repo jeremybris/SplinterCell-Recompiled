@@ -250,8 +250,10 @@ script::Hook g_draw{"EGameMenuHUD.s_MissionFailed.PostRender", [](script::Frame&
     This(ctx, 0x172D6E, menu, {canvas, 0, GuestText(g_ask == Ask::Restart ? "Restart the mission from its beginning?" : "Quit to the main menu?"), 0, 0, 0, 0, 0, 0});
 }};
 
+// Its line PRESS A goes after 5 seconds, and the page after 13, which is also the time the key sets
 script::Hook g_complete{"EGameMenuHUD.s_MissionComplete.Tick", [](script::Frame& f) {
-    if (GF(f.self + kTimer) > kHold) W32(f.self + kTimer, Bits(kHold));
+    constexpr float kLine = 4.9f;
+    if (const float seconds = GF(f.self + kTimer); seconds > kLine && seconds < 12.9f) W32(f.self + kTimer, Bits(kLine));
     f.Original();
 }};
 
