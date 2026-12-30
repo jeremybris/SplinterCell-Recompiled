@@ -2,6 +2,7 @@
 
 #include "app/app.h"
 #include "app/panel.h"
+#include "common/bindings.h"
 #include "common/extras.h"
 #include "common/mouse.h"
 #include "kernel/kernel.h"
@@ -13,7 +14,10 @@ void ScPadInput(int port, input::Pad& pad);  // pad_input.cpp: keyboard and scri
 float ScFrameAspect();  // src/game/hooks.cpp
 
 static bool Message(void* hwnd, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* result) {
-    return app::panel::Message(hwnd, msg, wp, lp, result) || mouse::Message(msg, lp, result);
+    constexpr uint32_t kKeyDown = 0x100, kSysKeyDown = 0x104;  // WM_KEYDOWN, WM_SYSKEYDOWN
+    // an Esc for an answer does not close the panel
+    if (bindings::Capturing() && (msg == kKeyDown || msg == kSysKeyDown)) return *result = 0, true;
+    return app::panel::Message(hwnd, msg, wp, lp, result) || mouse::Message(msg, wp, lp, result);
 }
 
 // ---- Settings page: the port's own rows
@@ -32,21 +36,29 @@ static void FlagRow(const char* label, bool& flag, const char* on = "ON", const 
     app::Save();
 }
 
-static void GameRows() {
-    app::panel::Section("GAME");
-    const std::string speed = std::to_string(mouse::sensitivity) + "%";
-    if (int step = app::panel::OptionRow("MOUSE SENSITIVITY", speed.c_str())) {
-        mouse::sensitivity = uint32_t(app::panel::StepRange(int(mouse::sensitivity), 10, 400, 10, step));
+static void PercentRow(const char* label, uint32_t& value, uint32_t to = 400) {
+    if (int step = app::panel::OptionRow(label, (std::to_string(value) + "%").c_str())) {
+        value = uint32_t(app::panel::StepRange(int(value), 10, int(to), 10, step));
         app::Save();
     }
+}
+
+static void GameRows() {
+    app::panel::Section("GAME");
+    PercentRow("MOUSE SENSITIVITY", mouse::sensitivity);
+    PercentRow("VERTICAL SENSITIVITY", mouse::vertical, 200);
+    PercentRow("AIM SENSITIVITY", mouse::aim, 200);
+    PercentRow("SCOPE SENSITIVITY", mouse::scope, 200);
     FlagRow("INVERT MOUSE", mouse::invert_y);
+    FlagRow("INVERT MOUSE X", mouse::invert_x);
+    if (app::panel::OptionRow("KEYS", "CHANGE")) app::panel::Open("CONTROLS");
     FlagRow("SKIP INTRO VIDEOS", g_sc_skip_intro);
     FlagRow("SKIP MISSION VIDEOS", g_sc_hold_to_skip, "HOLD A", "PRESS A");
 }
 
 static void RestoreGameRows() {
-    mouse::sensitivity = 100;
-    mouse::invert_y = false;
+    mouse::sensitivity = mouse::vertical = mouse::aim = mouse::scope = 100;
+    mouse::invert_x = mouse::invert_y = false;
     g_sc_skip_intro = true;
     g_sc_hold_to_skip = true;
 }
@@ -68,6 +80,7 @@ static void Init() {
     app::panel::AddRows({"AUDIO MODE", GameRows, RestoreGameRows});
     extras::AddRows();
     extras::StartRenderer();
+    bindings::AddTab();
 }
 
 // what the runtime asks of the game; strings must be set, hooks may stay null
@@ -90,9 +103,13 @@ const app::GameInfo app::kGame = {
                 {"ambient_occlusion", nullptr, &extras::ambient_occlusion},
                 {"shader_model", nullptr, &extras::shader_model},
                 {"mouse_sensitivity", nullptr, &mouse::sensitivity},
+                {"mouse_sensitivity_vertical", nullptr, &mouse::vertical},
+                {"aim_sensitivity", nullptr, &mouse::aim},
+                {"scope_sensitivity", nullptr, &mouse::scope},
+                {"mouse_invert_x", &mouse::invert_x, nullptr},
                 {"mouse_invert_y", &mouse::invert_y, nullptr}},
-    .load = nullptr,
-    .save = nullptr,
+    .load = bindings::Load,
+    .save = bindings::Save,
     .init = Init,
     .loaded = nullptr,
     .window = mouse::Start,

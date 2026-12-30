@@ -7,9 +7,11 @@
 #include <cstdlib>
 #include <cstring>
 #include <string>
+#include <utility>
 
 #include "app/app.h"
 #include "common/mouse.h"
+#include "controls.h"
 #include "core/log.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
@@ -119,9 +121,11 @@ X86_FUNC(sub_00013BE0) {
 // UInput::FindAxisName 0x85490 (actor, name; ret 8) looks up a player variable such as aTurn in the actor that has the
 // controls, and UInput::DirectAxis 0x85A90 (key, value, seconds; ret 12) stores a stick's value there once a frame. The
 // camera script puts that through a response curve and a turning speed, both meant for a stick, so the mouse's turn goes
-// straight into the actor's Rotation instead, which the script goes on from.
-constexpr uint32_t kKeyTurn = 0xE2;                                // IK_JoyZ, once a frame
+// straight into the actor's Rotation instead, which the script goes on from. The optic cable and the thrown cameras have a
+// rotation of their own, which they turn by aTurn and aLookUp as they stand: there the mouse is added to those two.
+constexpr uint32_t kKeyTurn = 0xE2, kKeyLookUp = 0xE9;             // IK_JoyZ and the other axis after it, once a frame
 constexpr uint32_t kTurnVariable = 0x01557BB8 - 0x015578D0;        // from Rotation to aTurn
+constexpr uint32_t kRotation = 0xD0;                               // in the actor
 constexpr int kMaxPitch = 16380;                                   // EPlayerCam's m_maxPitch
 constexpr float kUnitsPerCount = 0.04f * 65536.0f / 360.0f;        // 65536 = a full turn
 
@@ -136,17 +140,35 @@ X86_FUNC(sub_00085490) {
 X86_EXTERN_FUNC(__imp__sub_00085A90);
 X86_FUNC(sub_00085A90) {
     const uint32_t key = Arg(ctx, base, 0);
+    static float look_up = 0;  // for aLookUp, which comes after aTurn
     g_axis = 0;
     __imp__sub_00085A90(ctx, base);
-    if (key != kKeyTurn || !g_axis) return;
+    if (!g_axis) return;
+    auto add = [&](float value) {
+        float v;
+        std::memcpy(&v, base + g_axis, 4);
+        v += value;
+        std::memcpy(base + g_axis, &v, 4);
+    };
+    if (key == kKeyLookUp && look_up != 0) add(std::exchange(look_up, 0.0f));
+    if (key != kKeyTurn) return;
     static float x = 0, y = 0;  // what is left over from whole units
     float dx = 0, dy = 0;
     mouse::Looked();
     mouse::Take(dx, dy);
     if (dx == 0 && dy == 0) return;
-    const float scale = kUnitsPerCount * float(mouse::sensitivity) / 100.0f;
-    x += dx * scale;
-    y += (mouse::invert_y ? dy : -dy) * scale;
+    const uint32_t player = g_axis - kTurnVariable - kRotation;
+    float scale = kUnitsPerCount * float(mouse::sensitivity) / 100.0f;
+    // through a scope the picture moves as fast under the mouse as without
+    if (const float zoom = game_controls::Zoom(player); zoom < 0.99f) scale *= zoom * float(mouse::scope) / 100.0f;
+    else if (game_controls::Aiming(player)) scale *= float(mouse::aim) / 100.0f;
+    x += (mouse::invert_x ? -dx : dx) * scale;
+    y += (mouse::invert_y ? dy : -dy) * scale * float(mouse::vertical) / 100.0f;
+    if (const float damping = game_controls::CameraDamping(player); damping != 0) {
+        add(std::exchange(x, 0.0f) / damping);
+        look_up = -std::exchange(y, 0.0f) / damping;
+        return;
+    }
     int32_t turn[2];  // pitch, yaw
     std::memcpy(turn, base + g_axis - kTurnVariable, 8);
     const int yaw = int(x), pitch = int(y);

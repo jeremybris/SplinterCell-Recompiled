@@ -241,7 +241,7 @@ bool HideCursor() {
     GetCursorPos(&at);
     const bool still = at.x == last.x && at.y == last.y;
     last = at;
-    if (!panel::IsOpen()) {
+    if (!panel::IsOpen() && !g_menu_cursor) {
         moved = 0;
         return true;
     }

@@ -1,4 +1,5 @@
 #pragma once
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <mutex>
@@ -103,6 +104,7 @@ int PrepareOnly(const GameFiles& game);
 int Instance();  // --instance N on the command line, 0 without: a second copy on this PC for system link tests
 void* Window();  // HWND; on Linux the SDL_Window*
 void Quit();      // from any thread: ends the game as closing its window does
+extern std::atomic<bool> g_menu_cursor;  // the game has a menu up that the mouse works: a full screen shows the cursor there too
 #ifndef _WIN32
 // Linux: Dear ImGui's platform side over SDL3 (app/ui_sdl_linux.cpp), where Windows has imgui_impl_win32.
 // The window thread gives it each SDL_Event (true: it was its own), the renderer starts its frame with
@@ -124,8 +126,15 @@ bool WindowInBackground();                 // any thread: the window lost the ke
 struct MouseLook {
     bool (*wanted)();
     void (*motion)(float dx, float dy);
+    // whether or not it is a look: the mouse moved, its wheel turned (notches, up positive), its left button; may be null
+    void (*used)() = nullptr;
+    void (*wheel)(float notches) = nullptr;
+    void (*left)(bool down) = nullptr;
 };
 void SetMouseLook(const MouseLook& look);  // GameInfo::window
+// any thread: the cursor in the window and the window's size, in pixels; false when it is elsewhere or the window is not in
+// front, with the size alone
+bool CursorAt(int& x, int& y, int& w, int& h);
 // a message box with OK (yes_no false) or Yes and No; true for OK or Yes. Any thread, with or without a window.
 bool MessageBox(const std::string& title, const std::string& text, bool error = false, bool yes_no = false);
 // GameInfo's wide texts and the command line as UTF-8 and back (main.cpp); wchar_t is UTF-32 here

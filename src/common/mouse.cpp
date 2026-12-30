@@ -2,6 +2,7 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#include <windowsx.h>
 #else
 #include "app/app.h"
 #endif
@@ -11,11 +12,12 @@
 #include <mutex>
 
 #include "app/panel.h"
+#include "common/controls.h"
 
 namespace mouse {
 
-uint32_t sensitivity = 100;
-bool invert_y = false;
+uint32_t sensitivity = 100, vertical = 100, aim = 100, scope = 100;
+bool invert_x = false, invert_y = false;
 
 namespace {
 
@@ -74,8 +76,16 @@ void Start(void* hwnd) {
     SetTimer(g_hwnd, 0x6E5, 100, nullptr);  // the cursor goes free in a menu even when the mouse rests
 }
 
-bool Message(uint32_t msg, intptr_t lp, intptr_t* result) {
+bool Message(uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* result) {
     if (!g_hwnd) return false;
+    if (msg == WM_MOUSEWHEEL && !app::panel::IsOpen()) controls::Wheel(float(GET_WHEEL_DELTA_WPARAM(wp)) / WHEEL_DELTA);
+    if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK) controls::LeftButton(true);
+    if (msg == WM_LBUTTONUP) controls::LeftButton(false);
+    if (msg == WM_MOUSEMOVE) {  // sent now and then for a mouse at rest too
+        static LPARAM last = -1;
+        if (last != -1 && lp != last) controls::MouseUsed();
+        last = lp;
+    }
     if (msg == WM_TIMER || msg == WM_KILLFOCUS) Hold(msg == WM_TIMER && Wanted());
     if (msg == WM_SETCURSOR && g_held && LOWORD(lp) == HTCLIENT) {
         SetCursor(nullptr);
@@ -89,14 +99,31 @@ bool Message(uint32_t msg, intptr_t lp, intptr_t* result) {
     if (ri.header.dwType != RIM_TYPEMOUSE) return false;
     bool on = Wanted();
     Hold(on);
-    if (on && !(ri.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) Add(float(ri.data.mouse.lLastX), float(ri.data.mouse.lLastY));
+    if (on && !(ri.data.mouse.usFlags & MOUSE_MOVE_ABSOLUTE)) {
+        Add(float(ri.data.mouse.lLastX), float(ri.data.mouse.lLastY));
+        if (ri.data.mouse.lLastX || ri.data.mouse.lLastY) controls::MouseUsed();
+    }
     return false;
+}
+
+bool Cursor(int& x, int& y, int& w, int& h, bool any) {
+    RECT r;
+    POINT at{};
+    if (!g_hwnd || !GetClientRect(g_hwnd, &r) || r.right <= 0 || r.bottom <= 0) return false;
+    w = r.right, h = r.bottom;
+    if (any) return true;
+    if (GetForegroundWindow() != g_hwnd || !GetCursorPos(&at) || !ScreenToClient(g_hwnd, &at) || !PtInRect(&r, at)) return false;
+    x = at.x, y = at.y;
+    return true;
 }
 #else
 void Start(void*) {
-    app::SetMouseLook({.wanted = [] { return !app::panel::IsOpen() && InPlay(); }, .motion = Add});
+    app::SetMouseLook({.wanted = [] { return !app::panel::IsOpen() && InPlay(); }, .motion = Add,
+                       .used = controls::MouseUsed, .wheel = [](float n) { if (!app::panel::IsOpen()) controls::Wheel(n); },
+                       .left = controls::LeftButton});
 }
-bool Message(uint32_t, intptr_t, intptr_t*) { return false; }
+bool Message(uint32_t, uintptr_t, intptr_t, intptr_t*) { return false; }
+bool Cursor(int& x, int& y, int& w, int& h, bool any) { return app::CursorAt(x, y, w, h) || any; }
 #endif
 
 }  // namespace mouse

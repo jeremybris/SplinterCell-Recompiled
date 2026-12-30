@@ -50,6 +50,7 @@ std::string g_monitor;        // main thread: the monitor setting the window was
 MouseLook g_look{};           // main thread
 bool g_looking = false;       // main thread: the mouse is held for the look
 bool g_cursor_hidden = false; // main thread
+std::atomic<uint32_t> g_cursor_at{0};  // x and y, 16 bits each
 
 bool OnMain() { return std::this_thread::get_id() == g_main; }
 
@@ -283,6 +284,7 @@ void Key(const SDL_KeyboardEvent& e) {
 void Button(const SDL_MouseButtonEvent& e) {
     int vk = e.button == SDL_BUTTON_LEFT ? 1 : e.button == SDL_BUTTON_RIGHT ? 2 : e.button == SDL_BUTTON_MIDDLE ? 4 : 0;
     if (vk) g_held[vk] = e.down;
+    if (vk == 1 && g_look.left) g_look.left(e.down);
 }
 
 // The mouse cursor over the game when it fills the screen: hidden, but for the settings panel, which the mouse works
@@ -292,7 +294,7 @@ uint64_t g_mouse_moved = 0;
 
 bool HideCursor() {
     if (Get().display_mode == DisplayMode::Windowed || !g_focus) return false;
-    return !panel::IsOpen() || !g_mouse_moved || SDL_GetTicks() - g_mouse_moved > kCursorRestMs;
+    return (!panel::IsOpen() && !g_menu_cursor) || !g_mouse_moved || SDL_GetTicks() - g_mouse_moved > kCursorRestMs;
 }
 
 // several times a second, and as the mouse moves
@@ -303,7 +305,7 @@ void FollowMouse() {
         SDL_SetWindowRelativeMouseMode(window, look);  // hides the cursor while it lasts
         g_looking = look;
     }
-    if (!panel::IsOpen()) g_mouse_moved = 0;
+    if (!panel::IsOpen() && !g_menu_cursor) g_mouse_moved = 0;
     bool hide = HideCursor();
     if (hide == g_cursor_hidden) return;
     g_cursor_hidden = hide;
@@ -337,8 +339,14 @@ void Event(const SDL_Event& e) {
         case SDL_EVENT_MOUSE_MOTION:
             if (e.motion.windowID != g_window_id) return;
             if (g_looking) g_look.motion(e.motion.xrel, e.motion.yrel);
+            if (g_look.used) g_look.used();
+            if (float scale = SDL_GetWindowPixelDensity(g_window.load()); scale > 0)
+                g_cursor_at = uint32_t(uint16_t(e.motion.x * scale)) | uint32_t(uint16_t(e.motion.y * scale)) << 16;
             g_mouse_moved = SDL_GetTicks();
             FollowMouse();
+            return;
+        case SDL_EVENT_MOUSE_WHEEL:
+            if (e.wheel.windowID == g_window_id && g_look.wheel) g_look.wheel(e.wheel.y);
             return;
         case SDL_EVENT_WINDOW_FOCUS_GAINED:
             if (e.window.windowID != g_window_id) return;
@@ -501,6 +509,14 @@ bool KeyHeld(int windows_vk) { return windows_vk >= 0 && windows_vk < 256 && g_f
 bool WindowInBackground() { return g_background; }
 
 void SetMouseLook(const MouseLook& look) { g_look = look; }
+
+bool CursorAt(int& x, int& y, int& w, int& h) {
+    SDL_Window* window = g_window.load();
+    if (!window || !SDL_GetWindowSizeInPixels(window, &w, &h)) return false;
+    const uint32_t at = g_cursor_at;
+    x = int(at & 0xFFFF), y = int(at >> 16);
+    return g_focus && x < w && y < h;
+}
 
 std::vector<Monitor> Monitors() {
     {

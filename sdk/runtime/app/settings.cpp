@@ -56,6 +56,8 @@ Renderer DefaultRenderer() {
 Renderer DefaultRenderer() { return Renderer::Vulkan; }
 #endif
 
+std::atomic<bool> g_menu_cursor{false};
+
 Settings& Get() {
     static Settings s;
     return s;
