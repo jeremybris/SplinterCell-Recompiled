@@ -221,13 +221,22 @@ void RegisterTestHooks() {
         f.Original();
     });
 }
-const bool g_registered = g_testing && (RegisterTestHooks(), true);
+// "return 1.0" becomes "return a constant from C++, or 4 if that is false": through code behind the end
+Patch *g_moved, *g_refused;
+void RegisterTestPatches() {
+    static Native no{"TestNo", [](Frame& f) { f.Return(false); }};
+    static Patch moved{"EPlayerController.GetSniperPosVar", "04 1E f:1", "06 @append", "07 @19 cpp:TestNo 04 1E f:9 04 1E f:4"};
+    static Patch refused{"EPawn.GetMoveSpeed", "04 1E f:77", "04 1E f:78"};
+    g_moved = &moved, g_refused = &refused;
+}
+const bool g_registered = g_testing && (RegisterTestHooks(), RegisterTestPatches(), true);
 
 void TryAll() {
     const Ref player = Player(), sam = PlayerPawn();
     Check("a state's event and the Super call in it, once each", g_seen.walking > 10 && g_seen.together == g_seen.walking && g_seen.base == g_seen.walking);
     Check("their parameter", g_seen.same_time && g_seen.outer > 0);
-    Check("two hooks around a result", Call(player, "GetSniperPosVar").Get<float>() == 30.0f);
+    Check("a patch, and one whose bytes are not there", g_moved->state == Patch::Done && g_refused->state == Patch::Refused);
+    Check("two hooks around a result, from patched code", Call(player, "GetSniperPosVar").Get<float>() == 60.0f);
     Check("an inherited function skipped", Call(sam, "GetMoveSpeed").Get<float>() == 123.0f);
     Check("text in and out", Call(player, "GetItemName", {"A.B.Cdef"}).Get<std::string>() == "Cdef");
     Check("a parameter changed", Call(player, "GetItemName", {"A.B.Change"}).Get<std::string>() == "Changed");
@@ -241,6 +250,8 @@ void TryAll() {
     const Vector at = Get<Vector>(sam, "Location");
     Check("a member of a struct", Get<float>(player, "EPawn.Location.Z") == at.z && at.z != 0);
     Check("a byte", Get<int>(sam, "Physics") == 1);
+    const int attached = Count(sam, "Attached");
+    Check("an array", attached > 0 && Get<Ref>(Get<Ref>(sam, "Attached[0]"), "Base") == sam && !Get<Ref>(sam, "Attached[999]"));
     const Name tag = Get<Name>(sam, "Tag");
     Set(sam, "Tag", Name("FrameworkTest"));
     Check("a name of our own", Get<Name>(sam, "Tag").Text() == "FrameworkTest");
