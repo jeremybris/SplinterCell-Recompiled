@@ -11,8 +11,10 @@ namespace bindings {
 enum : int { kWheelUp = 0x0E, kWheelDown = 0x0F };
 
 // What an action presses: 0-7 the pad's analog buttons (A B X Y black white, left and right trigger), 8-15 its others by
-// bit, 16-19 the left stick up, down, left, right, 20-23 the right stick, and the port's own from kFaster on
-enum Target : int { kButtons = 8, kStart = kButtons + 4, kMove = 16, kLook = 20, kFaster = 24, kSlower, kTextures };
+// bit, 16-19 the left stick up, down, left, right, 20-23 the right stick, and the port's own from kFaster on. Those from
+// kPreviousGadget on press nothing by themselves: the game's side asks for them with controls::TakeAction and ActionHeld
+enum Target : int { kButtons = 8, kStart = kButtons + 4, kMove = 16, kLook = 20, kFaster = 24, kSlower, kTextures,
+                    kPreviousGadget, kNextGadget, kWhistle, kHud, kScope, kStillCamera, kTargets };
 
 struct Action {
     const char* id;
@@ -20,7 +22,7 @@ struct Action {
     int target;
     int keys[2];
 };
-constexpr int kActions = 26;
+constexpr int kActions = 32;
 const Action& Get(int action);      // the defaults are its keys
 int Key(int action, int slot);      // as set now, 0 for none
 
