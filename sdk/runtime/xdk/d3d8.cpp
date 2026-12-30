@@ -368,7 +368,6 @@ float ZScale(const gpu::Surface& zs) {
 }
 
 bool g_own_constants = false;  // D3DSCM_NORESERVEDCONSTANTS: c-38 and c-37 are the title's
-float g_view_scale = 1.0f;     // d3d::ViewScale
 
 // c-38 and c-37 hold the viewport scale and offset, as D3D_GetViewportOffsetAndScale computes them
 void UpdateViewportConstants() {
@@ -376,7 +375,7 @@ void UpdateViewportConstants() {
     g_state.zscale = ZScale(g_state.zs);
     float hw = v.w * 0.5f, hh = v.h * 0.5f;
     if (!g_own_constants) {
-        g_state.vsc[58] = {hw * g_view_scale, -hh * g_view_scale, (v.max_z - v.min_z) * g_state.zscale, 0};
+        g_state.vsc[58] = {hw, -hh, (v.max_z - v.min_z) * g_state.zscale, 0};
         g_state.vsc[59] = {v.x + g_state.ss_offset_x + hw, v.y + g_state.ss_offset_y + hh, v.min_z * g_state.zscale, 0};
     }
     // the viewport as the library's SetViewport stores it, for inlined readers
@@ -514,13 +513,6 @@ void VerticalBlank(X86Context& ctx) {
 
 gpu::State& State() { return g_state; }
 std::recursive_mutex& Lock() { return g_lock; }
-
-void ViewScale(float xy) {
-    std::lock_guard<std::recursive_mutex> lock(g_lock);
-    Walk(Dev(kDevPush));  // primitives pushed before it keep the old scale
-    g_view_scale = xy;
-    UpdateViewportConstants();
-}
 
 void Post(uint32_t id, const float* p, uint32_t n) {
     std::lock_guard<std::recursive_mutex> lock(g_lock);
@@ -1182,18 +1174,37 @@ HLE_STDCALL(D3DDevice_SetTextureStageStateNotInline, 3) {
 // (view 2, projection 3, texture 16, world 256). The device copy is what GetTransform reads.
 constexpr uint32_t kProjection = 1;
 
+constexpr uint32_t kProjectionSlot = 3;  // D3DTS_PROJECTION in the renderer's numbering
+float g_view_scale = 1.0f;  // ViewScale
+
+void ScaleProjection() {
+    if (g_view_scale == 1.0f) return;
+    for (int i = 0; i < 16; i += 4) {
+        g_state.transforms[kProjectionSlot][i] *= g_view_scale;
+        g_state.transforms[kProjectionSlot][i + 1] *= g_view_scale;
+    }
+}
+
+void d3d::ViewScale(float xy) {
+    std::lock_guard<std::recursive_mutex> lock(g_lock);
+    Walk(Dev(kDevPush));  // primitives pushed before it keep the old scale
+    g_view_scale = xy;
+    std::memcpy(g_state.transforms[kProjectionSlot].data(), HostPtr(kDevice + kDevTransforms + kProjection * 64), 64);
+    ScaleProjection();
+}
+
 HLE_STDCALL(D3DDevice_SetTransform, 2) {
     uint32_t t = a[0];
     if (t >= 10) return 0;
     std::memcpy(HostPtr(kDevice + kDevTransforms + t * 64), HostPtr(a[1]), 64);
     uint32_t pc = t < 2 ? t + 2 : t < 6 ? t + 14 : t + 250;
     std::memcpy(g_state.transforms[pc].data(), HostPtr(a[1]), 64);
+    if (t == kProjection) ScaleProjection();
     // the library's projection times viewport matrix, which titles read for their own vertex programs
     if (t == kProjection && HAS(D3D_UpdateProjectionViewport)) GUEST_CALL(D3D_UpdateProjectionViewport, ctx, {});
     return 0;
 }
 
-constexpr uint32_t kProjectionSlot = 3;  // D3DTS_PROJECTION in the renderer's numbering
 constexpr uint32_t kZUseW = 2;           // D3DZB_USEW
 
 // the far w D3DDevice_SetTransform finds in a projection, 1 when it has none
