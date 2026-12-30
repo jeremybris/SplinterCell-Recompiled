@@ -1755,11 +1755,12 @@ void D3D11Backend::UploadConstants(const State& s, const DrawShaders& sh, const 
     }
     // the hooks edit a copy of the vertex registers
     decltype(State::vsc) edited;
+    bool edits = hooks_ && hooks_->EditsVertexRegisters();
+    if (edits) edited = s.vsc;
     if (hooks_) {
-        edited = s.vsc;
-        hooks_->Constants(reinterpret_cast<float(*)[4]>(edited.data()), c, bound_rt_, k.blend ? k.src : 1);
+        hooks_->Constants(edits ? reinterpret_cast<float(*)[4]>(edited.data()) : nullptr, c, bound_rt_, k.blend ? k.src : 1);
     }
-    const decltype(State::vsc)& vsc = hooks_ ? edited : s.vsc;
+    const decltype(State::vsc)& vsc = edits ? edited : s.vsc;
     if (!constants_held_ || std::memcmp(last_vsc_.data(), vsc.data(), sizeof(vsc))) {
         WriteConstants(vsc_cb_.Get(), vsc.data(), sizeof(vsc));
         std::memcpy(last_vsc_.data(), vsc.data(), sizeof(vsc));
