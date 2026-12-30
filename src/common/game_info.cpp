@@ -3,6 +3,7 @@
 #include "app/app.h"
 #include "app/panel.h"
 #include "common/bindings.h"
+#include "common/enhanced.h"
 #include "common/extras.h"
 #include "common/mouse.h"
 #include "kernel/kernel.h"
@@ -81,6 +82,17 @@ static void Init() {
     extras::AddRows();
     extras::StartRenderer();
     bindings::AddTab();
+    enhanced::AddTab();
+}
+
+static void LoadOwn(const void* table) {
+    bindings::Load(table);
+    enhanced::Load(table);
+}
+
+static void SaveOwn(void* table) {
+    bindings::Save(table);
+    enhanced::Save(table);
 }
 
 // what the runtime asks of the game; strings must be set, hooks may stay null
@@ -108,8 +120,8 @@ const app::GameInfo app::kGame = {
                 {"scope_sensitivity", nullptr, &mouse::scope},
                 {"mouse_invert_x", &mouse::invert_x, nullptr},
                 {"mouse_invert_y", &mouse::invert_y, nullptr}},
-    .load = bindings::Load,
-    .save = bindings::Save,
+    .load = LoadOwn,
+    .save = SaveOwn,
     .init = Init,
     .loaded = nullptr,
     .window = mouse::Start,

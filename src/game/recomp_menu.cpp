@@ -1,14 +1,17 @@
-// RECOMP, a third tab beside SOUND and VIDEO in the game's own Settings, from the main menu and the pause menu alike: the rows
-// of the F10 panel (app::panel::SettingsRows), drawn with the game's own text, box and arrows.
+// RECOMP and ENHANCED, tabs beside SOUND and VIDEO in the game's own Settings, from the main menu and the pause menu alike: the
+// rows of the F10 panel (app::panel::SettingsRows) and of its page ENHANCED (common/enhanced.h), drawn with the game's own
+// text, box and arrows.
 //
 // Settings is one object of the menus. +0x2D8 is its tab and +0x2D4 the row chosen, 0 for the row of tabs; a flag of the menu
 // that owns it says that the player went into the page below the tabs. The game's code only knows tabs 0 and 1, so all
-// input to tab 2 is taken here, except for B, which leaves the page or the menu as ever.
+// input to the tabs from 2 on is taken here, except for B, which leaves the page or the menu as ever.
 #include <algorithm>
+#include <iterator>
 #include <string>
 #include <vector>
 
 #include "app/panel.h"
+#include "common/enhanced.h"
 #include "core/log.h"
 #include "cursor.h"
 #include "menu.h"
@@ -23,12 +26,20 @@ constexpr uint32_t kSlider = 0x37C;                      // bit 0: a slider is b
 constexpr uint32_t kBusy = 0x3A0, kBusyBits = 0x30;      // saving, or its error message
 constexpr uint32_t kInPage = 0x57C;                      // bit 0, in the owner
 
-constexpr uint32_t kRecomp = 2;  // the new tab
-constexpr int kTabs = 3;
+struct Tab {
+    const char* name;
+    std::vector<app::panel::MenuRow> (*rows)();
+    void (*step)(const std::string& label, int step);
+    bool headings;  // its sections are shown
+};
+constexpr Tab kOurs[] = {{"RECOMP", app::panel::SettingsRows, app::panel::StepSettingsRow, false},
+                         {"ENHANCED", enhanced::Rows, enhanced::StepRow, true}};
+constexpr uint32_t kFirst = 2;  // of ours, after the game's two
+constexpr uint32_t kTabs = kFirst + uint32_t(std::size(kOurs));
 constexpr int kRows = 6;  // that fit on the page
 constexpr int kRowPitch = 24;
 
-std::vector<app::panel::MenuRow> g_rows;
+std::vector<app::panel::MenuRow> g_rows;  // of the open tab. One without a label is a section's heading
 int g_row = 0, g_first = 0;  // chosen, at the top
 int g_age = 0;               // pictures since the rows were read
 
@@ -39,28 +50,58 @@ void Arrows(X86Context& ctx, uint32_t menu, bool left, bool up, bool right, bool
 
 uint32_t InPageFlag(uint32_t menu) { return R32(R32(R32(menu + 0x554) + 0x2DC) + 0x3B0) + kInPage; }
 
-void ReadRows() {
-    g_rows = app::panel::SettingsRows();
-    g_age = 0;
-    g_row = std::clamp(g_row, 0, std::max(int(g_rows.size()) - 1, 0));
-    g_first = std::clamp(g_first, std::max(g_row - kRows + 1, 0), g_row);
+bool Heading(int row) { return g_rows[size_t(row)].label.empty(); }
+
+// the next row that can be chosen, or from itself
+int Next(int from, int step) {
+    for (int to = from + step; to >= 0 && to < int(g_rows.size()); to += step)
+        if (!Heading(to)) return to;
+    return from;
 }
 
-void RowArrows(X86Context& ctx, uint32_t menu) { Arrows(ctx, menu, true, g_row > 0, true, g_row + 1 < int(g_rows.size())); }
+void ShowRow() {  // with the heading above it
+    const int top = g_row > 0 && Heading(g_row - 1) ? g_row - 1 : g_row;
+    g_first = std::clamp(g_first, std::max(g_row - kRows + 1, 0), top);
+}
+
+void ReadRows(uint32_t tab) {
+    const Tab& t = kOurs[tab - kFirst];
+    g_rows.clear();
+    std::string section;
+    for (app::panel::MenuRow& row : t.rows()) {
+        if (t.headings && row.section != section) g_rows.push_back({section = row.section, "", ""});
+        g_rows.push_back(std::move(row));
+    }
+    g_age = 0;
+    g_row = std::clamp(g_row, 0, std::max(int(g_rows.size()) - 1, 0));
+    if (!g_rows.empty() && Heading(g_row)) g_row = Next(g_row, 1);
+    ShowRow();
+}
+
+void RowArrows(X86Context& ctx, uint32_t menu) { Arrows(ctx, menu, true, Next(g_row, -1) != g_row, true, Next(g_row, 1) != g_row); }
 
 void Move(X86Context& ctx, uint32_t menu, int step) {
-    const int to = g_row + step;
-    if (to < 0 || to >= int(g_rows.size())) return;
+    const int to = Next(g_row, step);
+    if (to == g_row) return;
     g_row = to;
-    g_first = std::clamp(g_first, std::max(g_row - kRows + 1, 0), g_row);
+    ShowRow();
     RowArrows(ctx, menu);
+    Sound(ctx, menu, kMoveSound, 0);
+}
+
+void OpenTab(X86Context& ctx, uint32_t menu, uint32_t tab) {
+    W32(menu + kTab, tab);
+    g_row = g_first = 0;
+    ReadRows(tab);
+    Arrows(ctx, menu, true, false, tab + 1 < kTabs, false);
     Sound(ctx, menu, kMoveSound, 0);
 }
 
 void Change(X86Context& ctx, uint32_t menu, int step) {
     if (g_rows.empty() || g_rows[size_t(g_row)].greyed) return;
-    app::panel::StepSettingsRow(std::string(g_rows[size_t(g_row)].label), step);
-    ReadRows();
+    const uint32_t tab = R32(menu + kTab);
+    kOurs[tab - kFirst].step(std::string(g_rows[size_t(g_row)].label), step);
+    ReadRows(tab);
     Sound(ctx, menu, kMoveSound, 0);
     LOGR("recomp menu: %s = %s", g_rows[size_t(g_row)].label.c_str(), g_rows[size_t(g_row)].value.c_str());
 }
@@ -81,9 +122,9 @@ X86_FUNC(sub_00162BF0) {
     const uint32_t menu = ctx.ecx, key = R32(ctx.esp + 4), event = R32(ctx.esp + 8);
     if ((R32(menu + kBusy) & kBusyBits) || (R32(menu + kSlider) & 1)) return __imp__sub_00162BF0(ctx, base);
     const uint32_t flag = InPageFlag(menu), tab = R32(menu + kTab);
-    const bool in_page = R32(flag) & 1;
+    const bool in_page = R32(flag) & 1, ours = tab >= kFirst && tab < kTabs;
     bool taken = false;
-    if (tab == kRecomp && in_page) {
+    if (ours && in_page) {
         if (event == kPress || event == kRepeat) {
             taken = true;
             if (key == kUp || key == kDown) Move(ctx, menu, key == kDown ? 1 : -1);
@@ -92,23 +133,22 @@ X86_FUNC(sub_00162BF0) {
             taken = true;
             if (event == kRelease && key == kA) Change(ctx, menu, 1);
         }
-    } else if (tab == kRecomp && event == kRelease && (key == kA || key == kStart)) {
+    } else if (ours && event == kRelease && (key == kA || key == kStart)) {
         taken = true;
         W32(flag, R32(flag) | 1);
         W32(menu + kChosen, 1);
         RowArrows(ctx, menu);
-    } else if (tab == kRecomp - 1 && !in_page && event == kPress && key == kRight) {
+    } else if (!in_page && event == kPress && key == kRight && tab + 1 >= kFirst && tab + 1 < kTabs) {
         taken = true;
-        W32(menu + kTab, kRecomp);
-        g_row = g_first = 0;
-        ReadRows();
-        Arrows(ctx, menu, true, false, false, false);
-        Sound(ctx, menu, kMoveSound, 0);
+        OpenTab(ctx, menu, tab + 1);
+    } else if (!in_page && event == kPress && key == kLeft && tab > kFirst) {
+        taken = true;
+        OpenTab(ctx, menu, tab - 1);
     }
     if (taken) return Return(ctx, 1, 3);
     __imp__sub_00162BF0(ctx, base);
     // VIDEO is no longer the last tab
-    if (R32(menu + kTab) == kRecomp - 1 && !(R32(flag) & 1) && (tab != kRecomp - 1 || in_page) && !(R32(menu + kBusy) & kBusyBits))
+    if (R32(menu + kTab) == kFirst - 1 && !(R32(flag) & 1) && (tab != kFirst - 1 || in_page) && !(R32(menu + kBusy) & kBusyBits))
         Arrows(ctx, menu, true, false, true, false);
 }
 
@@ -124,17 +164,18 @@ X86_FUNC(sub_001618E0) {
     Frame(ctx, menu, canvas, x, y, w, h, on_tabs);
     W32(canvas + kFont, R32(canvas + kBigFont));
     const int text_y = y + (h - TextHeight(ctx, canvas)) / 2;
-    for (int i = 0; i < kTabs; ++i) {
+    for (int i = 0; i < int(kTabs); ++i) {
         // the game's names for its own two, in the console's language
         const uint32_t name = i < 2 ? This(ctx, 0x14D9C0, canvas, {i ? 0x283424u : 0x283430u}) : 0;
-        const int middle = x + w * (2 * i + 1) / (2 * kTabs);
-        const int left = middle - TextWidth(ctx, canvas, name ? name : GuestText("RECOMP")) / 2;
+        auto text = [&] { return name ? name : GuestText(kOurs[i - int(kFirst)].name); };
+        const int middle = x + w * (2 * i + 1) / (2 * int(kTabs)), lit = std::min(140, w / int(kTabs) - 6);
+        const int left = middle - TextWidth(ctx, canvas, text()) / 2;
         if (R32(menu + kTab) != uint32_t(i)) W32(canvas + kColor, R32(canvas + kDim));
-        else if (on_tabs) Highlight(ctx, menu, canvas, middle - 70, text_y, 140);
+        else if (on_tabs) Highlight(ctx, menu, canvas, middle - lit / 2, text_y, lit);
         else W32(canvas + kColor, R32(canvas + kDark));
-        Draw(ctx, canvas, left, text_y, name ? name : GuestText("RECOMP"));
+        Draw(ctx, canvas, left, text_y, text());
         const int by = i - int(R32(menu + kTab));
-        cursor::Area tab{middle - w / (2 * kTabs), y, w / kTabs, h, {}, {}};
+        cursor::Area tab{middle - w / (2 * int(kTabs)), y, w / int(kTabs), h, {}, {}};
         if (!on_tabs && by) tab.click = {{kB}}, tab.again = true;
         else if (on_tabs) tab.click = cursor::Moves(by, kLeft, kRight);
         cursor::Add(tab);
@@ -146,19 +187,24 @@ X86_FUNC(sub_001618E0) {
 X86_EXTERN_FUNC(__imp__sub_00165DD5);
 X86_FUNC(sub_00165DD5) {
     const uint32_t menu = ctx.ecx, canvas = R32(ctx.esp + 4);
-    const bool ours = R32(menu + kTab) == kRecomp;
+    const uint32_t tab = R32(menu + kTab);
     const int x = int(R32(ctx.esp + 8)), y = int(R32(ctx.esp + 12)), w = int(R32(ctx.esp + 16)), h = int(R32(ctx.esp + 20));
     const bool in_page = R32(menu + kChosen) != 0;
-    if (!ours) {  // the three lines of VIDEO
+    if (tab < kFirst || tab >= kTabs) {  // the three lines of VIDEO
         __imp__sub_00165DD5(ctx, base);
         cursor::AddList(menu, x, y + 12, w, 43, 1, 3, kChosen, in_page);
         return;
     }
-    if (g_rows.empty() || ++g_age >= 30) ReadRows();  // the F10 panel can change a setting too
+    if (g_rows.empty() || ++g_age >= 30) ReadRows(tab);  // the F10 panel can change a setting too
     Frame(ctx, menu, canvas, x, y, w, h, in_page);
     W32(canvas + kFont, R32(canvas + kBigFont));
     int row_y = y + (h - kRows * kRowPitch) / 2 + 3;
     for (int i = g_first; i < std::min(g_first + kRows, int(g_rows.size())); ++i, row_y += kRowPitch) {
+        if (Heading(i)) {
+            W32(canvas + kColor, R32(canvas + kDark));
+            Draw(ctx, canvas, x + 10, row_y, GuestText(g_rows[size_t(i)].section));
+            continue;
+        }
         const bool chosen = in_page && i == g_row;
         if (chosen) Highlight(ctx, menu, canvas, x + 5, row_y, w - 10);
         else W32(canvas + kColor, R32(canvas + kDim));
@@ -167,7 +213,8 @@ X86_FUNC(sub_00165DD5) {
         const uint32_t text = GuestText(chosen && !g_rows[size_t(i)].greyed ? "<" + value + ">" : value);
         Draw(ctx, canvas, x + w - 20 - TextWidth(ctx, canvas, text), row_y, text);
         // the value goes back by a click on its < and on by one anywhere else
-        const cursor::Steps there = in_page ? cursor::Moves(i - g_row, kUp, kDown) : cursor::Steps{};
+        const int by = int(std::count_if(g_rows.begin() + std::min(i, g_row), g_rows.begin() + std::max(i, g_row), [](const app::panel::MenuRow& r) { return !r.label.empty(); }));
+        const cursor::Steps there = in_page ? cursor::Moves(i < g_row ? -by : by, kUp, kDown) : cursor::Steps{};
         cursor::Add({x, row_y - 4, w, kRowPitch, there, cursor::Then(there, kA), !in_page});
         if (chosen) cursor::Add({x + w - 34 - TextWidth(ctx, canvas, text), row_y - 4, 34, kRowPitch, {}, {{kLeft}}});
     }
