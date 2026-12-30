@@ -10,6 +10,7 @@
 #include <filesystem>
 #include <fstream>
 #include <string>
+#include <vector>
 
 #include "common/controls.h"
 #include "common/enhanced.h"
@@ -47,7 +48,8 @@ bool g_done = false;  // something was chosen
 
 struct Save {
     std::string file, map;  // the game's path
-} g_save;
+};
+Save g_save;
 
 std::string Text(uint32_t p) {
     std::string s;
@@ -56,14 +58,26 @@ std::string Text(uint32_t p) {
 }
 std::string String(uint32_t at) { return R32(at + 4) ? Text(R32(at)) : std::string(); }
 
-// the newest of the profile's saves: the three slots, and the latest checkpoint, which checkpoint.cpp keeps as the fourth
-void FindSave(uint32_t menu) {
+constexpr uint32_t kLongest = 400;
+uint32_t WideText(const std::string& s) {  // for the engine, good until the next one
+    static const uint32_t at = mem::AllocSystem(2 * kLongest);
+    const uint32_t n = std::min(uint32_t(s.size()), kLongest - 1);
+    for (uint32_t i = 0; i <= n; ++i) W16(at + 2 * i, i < n ? uint8_t(s[i]) : 0);
+    return at;
+}
+
+// the newest of the profile's saves that is whole: the three slots, and the latest checkpoint, which checkpoint.cpp keeps as the
+// fourth
+void FindSave(X86Context& ctx, uint32_t menu) {
     g_save = {};
     const uint32_t info = R32(R32(menu + kController) + kInfo);
     if (!info) return;
     const std::string start = String(info + kFolder) + String(info + kName);
     if (String(info + kFolder).empty() || String(info + kName).empty()) return;
-    fs::file_time_type newest{};
+    struct Found : Save {
+        fs::file_time_type when;
+    };
+    std::vector<Found> all;
     for (uint32_t i = 0; i <= kSlots; ++i) {
         const std::string file = start + ".sg" + std::to_string(i + 1);
         const fs::path here = ResolvePath("\\??\\" + file, 0);
@@ -75,22 +89,25 @@ void FindSave(uint32_t menu) {
         else {
             std::ifstream about(ResolvePath("\\??\\" + start + ".ck4", 0), std::ios::binary);
             std::getline(about, map);
+            if (!map.empty() && map.back() == '\r') map.pop_back();
         }
-        if (ec || map.empty() || (!g_save.file.empty() && when <= newest)) continue;
-        newest = when;
-        g_save = {file, map};
+        if (!ec && !map.empty()) all.push_back({{file, map}, when});
+    }
+    std::sort(all.begin(), all.end(), [](const Found& a, const Found& b) { return a.when > b.when; });
+    for (const Found& save : all) {
+        // 0x67DE0, the game's own look at a save's signature (path, 0; cdecl): 4 if it is right
+        if (CallGuest(ctx, 0x67DE0, {WideText(save.file), 0}) != 4) continue;
+        g_save = save;
+        return;
     }
 }
 
 // a command of the engine's, by an actor: 0x15DE4A (this = actor; result, command, both strings of the engine's; ret 8)
 void Command(X86Context& ctx, uint32_t actor, const std::string& s) {
-    constexpr uint32_t kMax = 400;
-    static const uint32_t at = mem::AllocSystem(2 * kStringSize + 2 * kMax);
-    const uint32_t result = at, command = at + kStringSize, text = command + kStringSize;
-    const uint32_t n = std::min<uint32_t>(uint32_t(s.size()), kMax - 1);
-    for (uint32_t i = 0; i <= n; ++i) W16(text + 2 * i, i < n ? uint8_t(s[i]) : 0);
+    static const uint32_t at = mem::AllocSystem(2 * kStringSize);
+    const uint32_t result = at, command = at + kStringSize, n = std::min(uint32_t(s.size()), kLongest - 1);
     for (uint32_t i = 0; i < 3; ++i) W32(result + 4 * i, 0);
-    W32(command, text);
+    W32(command, WideText(s));
     W32(command + 4, n + 1);
     W32(command + 8, n + 1);
     LOGR("mission failed: %s", s.c_str());
@@ -145,7 +162,7 @@ script::Hook g_begin{"EGameMenuHUD.s_MissionFailed.BeginState", [](script::Frame
     g_seconds = 0;
     g_ask = Ask::Nothing;
     g_done = false;
-    FindSave(f.self);
+    FindSave(script::Context(), f.self);
     f.Original();
 }};
 
