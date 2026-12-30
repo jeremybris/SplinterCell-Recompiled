@@ -1,0 +1,19 @@
+# SC_LEVEL start, best 1_2_2DefenseMinistry: Settings from the pause menu, the tab ENHANCED, its first option changed
+7 7.2 DOWN
+7.6 7.8 A
+8.4 8.6 UP
+9 9.2 A
+16 16.2 START
+18 18.2 B
+19.5 19.7 DOWN
+21 21.3 A
+23 23.2 DOWN
+24 24.2 DOWN
+25 25.3 A
+28 28.2 RIGHT
+29.5 29.7 RIGHT
+32 32.2 RIGHT
+35 35.3 A
+36.5 36.7 RIGHT
+38.5 38.7 B
+40 40.2 LEFT

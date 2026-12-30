@@ -1,0 +1,5 @@
+# SC_LEVEL start: NO to the checkpoint question, then the level runs
+7 7.2 DOWN
+7.6 7.8 A
+8.4 8.6 UP
+9 9.2 A
