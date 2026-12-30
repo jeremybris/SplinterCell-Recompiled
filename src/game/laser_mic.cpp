@@ -70,7 +70,7 @@ Hook g_tick{"ELaserMic.s_Microiing.Tick", [](Frame& f) {
         if (controls::KeyDown(bindings::kWheelDown)) by += kWheel;
         const float now = std::clamp(m.fov + by * seconds, kNear, kFar);
         if (now != m.fov) {
-            const Ref sound = FindObject("Sound", "Play_StickyCamZoom");
+            const Ref sound = FindObject("Sound", "Play_StickyCamZoom");  // in levels with such cameras only
             if (sound && !Call(pc, "IsPlaying", {sound}).Get<bool>()) Call(pc, "PlaySound", {sound, 0});
         }
         m.fov = now;
