@@ -26,4 +26,11 @@ inline bool Plain(const uint8_t* base, uint32_t node) {
     return actor && Read(base, actor + kActorRendMap) == kRendMapLit;
 }
 
+// the distance fog of the view that began last, which the render interface has for its sky by the time it is needed
+struct Fog {
+    uint32_t enabled = 0;
+    float start = 0, end = 0;
+};
+inline Fog g_fog;
+
 }  // namespace view
