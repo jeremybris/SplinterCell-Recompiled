@@ -65,7 +65,7 @@ std::string Difficulty() {
     return profile_mode::Permadeath() ? s + " (Permadeath)" : s;
 }
 
-constexpr int kX = 90, kY = 15, kW = 460, kH = 450, kBar = 26;
+constexpr int kX = 70, kY = 15, kW = 500, kH = 450, kBar = 26;
 constexpr int kWide = 580;  // for the achievements
 
 void Achievements(X86Context& ctx, uint32_t menu, uint32_t canvas, int page) {
@@ -77,7 +77,7 @@ void Achievements(X86Context& ctx, uint32_t menu, uint32_t canvas, int page) {
         SetColour(ctx, canvas, with);
         Draw(ctx, canvas, kX + (kW - w) / 2, y, GuestText(s));
     };
-    middle(kY + 10, "ACHIEVEMENTS " + std::to_string(page + 1) + "/" + std::to_string(achievements::Pages()), kTitle);
+    middle(kY + 10, achievements::Title("ACHIEVEMENTS " + std::to_string(page + 1) + "/" + std::to_string(achievements::Pages())), kTitle);
     achievements::DrawPage(ctx, canvas, 320 - kWide / 2 + 16, kY + kBar + 4, kWide - 32, page);
     middle(kY + kH - 10 - TextHeight(ctx, canvas), "LEFT / RIGHT: Page    B: Back", kText);
     W32(canvas + kFont, font);
@@ -100,7 +100,7 @@ void Page(X86Context& ctx, uint32_t menu, uint32_t canvas, const char* hint) {
         SetColour(ctx, canvas, with);
         Draw(ctx, canvas, kX + (kW - w) / 2, y, GuestText(s));
     };
-    Middle(kY + 10, "MISSION STATISTICS", kTitle);
+    Middle(kY + 10, achievements::Title("MISSION STATISTICS"), kTitle);
     int y = kY + kBar + 3;
     auto Section = [&](const char* name) {
         y += 2;

@@ -419,6 +419,8 @@ stats::WhenComplete g_complete{[](stats::Record& r, int mission) {
 
 constexpr float kSlides = 0.35f, kStays = 5.5f;
 
+int g_in_title = 0;  // frames for which the page of the statistics says it
+
 void Notice(Ref menu, uint32_t canvas) {
     if (g_queue.empty() || !canvas || !menu) return;
     using Clock = std::chrono::steady_clock;
@@ -430,6 +432,10 @@ void Notice(Ref menu, uint32_t canvas) {
     if (g_shown >= kStays + 2 * kSlides) {
         g_queue.pop_front();
         g_shown = 0;
+        return;
+    }
+    if (g_in_title) {
+        --g_in_title;
         return;
     }
     const float in = std::clamp(std::min(g_shown, kStays + 2 * kSlides - g_shown) / kSlides, 0.0f, 1.0f);
@@ -486,6 +492,11 @@ constexpr int kPerPage = 12;
 namespace achievements {
 
 bool On() { return g_on.On(); }
+std::string Title(const std::string& usual) {
+    if (g_queue.empty()) return usual;
+    g_in_title = 2;
+    return std::string("Achievement: ") + kList[g_queue.front()].name;
+}
 int Pages() { return (int(Ids().size()) + kPerPage - 1) / kPerPage; }
 
 void DrawPage(X86Context& ctx, uint32_t canvas, int x, int y, int w, int page) {

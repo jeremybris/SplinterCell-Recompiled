@@ -62,6 +62,7 @@ script::Store<uint8_t> g_groups{"stats_group", script::kSaved};  // of an EGroup
 bool g_went_on = false;
 bool g_turret = false;
 int g_firing = 0;
+float g_time = 0;  // since the level or the save began
 
 std::vector<void (*)(Record&, int)>& Listeners() {
     static std::vector<void (*)(Record&, int)> v;
@@ -481,6 +482,7 @@ Hook g_leave_too{"EPattern.LevelChange", [](Frame& f) {
 
 script::OnLevel g_level{[](bool from_save) {
     Record& r = g_record[0];
+    g_time = 0;
     if (from_save) {
         if (!r.started) {  // a save from before there were statistics
             r = {};
@@ -505,8 +507,10 @@ script::OnLevel g_level{[](bool from_save) {
 script::Tick g_tick{[](const script::Moment& m) {
     Record& r = g_record[0];
     if (!r.complete) r.seconds += m.seconds;
-    // the two profile names that open everything
-    if (const Ref player = script::Player(); player && (R32(player + 0x77C) & 3)) r.cheated = 1;
+    // the two profile names that open everything. The mark is also there for the first
+    // moment, until the profile has been read
+    g_time += m.seconds;
+    if (const Ref player = script::Player(); player && g_time > 3 && R32(player + 0x764) && (R32(player + 0x77C) & 3)) r.cheated = 1;
 }};
 
 void Complete() {
