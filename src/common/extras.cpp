@@ -41,7 +41,7 @@ void ListRow(const char* label, uint32_t& value, const uint32_t (&values)[N], co
 void FovRow() {
     const std::string text = std::to_string(Fov()) + (Fov() == kFov ? " (DEFAULT)" : "");
     if (const int step = app::panel::OptionRow("FIELD OF VIEW", text.c_str())) {
-        fov = uint32_t(app::panel::StepRange(int(Fov()), int(kMinFov), int(kMaxFov), 1, step));
+        fov = uint32_t(app::panel::StepRange(int(Fov()), int(kMinFov), int(kMaxFov), 5, step));
         app::Save();
     }
 }
