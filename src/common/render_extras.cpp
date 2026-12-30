@@ -2,7 +2,6 @@
 #include "common/extras.h"
 
 #include <atomic>
-#include <cstdlib>
 #include <cstring>
 #include <memory>
 #include <string>
@@ -188,6 +187,6 @@ private:
 
 }  // namespace
 
-void StartRenderer() { if (std::getenv("SC_NOHOOKS")) return; gpu::SetRenderHooks(std::make_unique<Renderer>()); }
+void StartRenderer() { gpu::SetRenderHooks(std::make_unique<Renderer>()); }
 
 }  // namespace extras

@@ -11,7 +11,7 @@ namespace extras {
 
 using namespace gpu;
 
-constexpr float kGlowStart = 0.75f;  // of the brightest channel
+constexpr float kGlowStart = 0.75f;  // of the brightest channel; below white, which this game's lights seldom pass
 constexpr float kGlowNear = 0.3f, kGlowFar = 0.5f;
 constexpr uint32_t kNearShrink = 4, kFarShrink = 16;
 
