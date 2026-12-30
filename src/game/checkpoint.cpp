@@ -17,6 +17,7 @@
 #include "core/log.h"
 #include "cursor.h"
 #include "menu.h"
+#include "script.h"
 
 using namespace kernel;
 using namespace menu_ui;
@@ -154,6 +155,7 @@ void Keep(X86Context& ctx, uint32_t engine, const std::string& path) {
         fs::remove(about_new, ignored);
         return;
     }
+    script::engine::Saved(save);
     LOGR("checkpoint: kept %s", label.c_str());
 }
 
@@ -238,9 +240,9 @@ X86_FUNC(sub_00084380) {
     const std::string path = Text(R32(ctx.esp + 4));
     __imp__sub_00084380(ctx, base);
     if (!ctx.eax) return LOGE("checkpoint: the game could not save %s", path.c_str());
-    if (!EndsWith(Lower(path), "\\tempsave.sav")) return;
     const uint32_t result = ctx.eax;
-    Keep(ctx, engine, path);
+    script::engine::Saved(ResolvePath("\\??\\" + path, 0));
+    if (EndsWith(Lower(path), "\\tempsave.sav")) Keep(ctx, engine, path);
     ctx.eax = result;
 }
 
@@ -248,9 +250,11 @@ X86_FUNC(sub_00084380) {
 X86_EXTERN_FUNC(__imp__sub_00081350);
 X86_FUNC(sub_00081350) {
     const std::string path = Text(R32(ctx.esp + 4));
+    script::engine::Loading(ResolvePath("\\??\\" + path, 0));
     __imp__sub_00081350(ctx, base);
     LOGR("checkpoint: %s %s", path.c_str(), ctx.eax ? "loaded" : "did not load");
     if (!ctx.eax) return;
+    script::engine::Loaded();
     g_reached = false;
     g_loaded = EndsWith(Lower(path), ".sg4");
 }
@@ -260,6 +264,8 @@ X86_EXTERN_FUNC(__imp__sub_00080E30);
 X86_FUNC(sub_00080E30) {
     constexpr int kFramesAfter = 5;
     const uint32_t engine = ctx.ecx;
+    float seconds;
+    std::memcpy(&seconds, HostPtr(ctx.esp + 4), 4);
     if (g_loaded) {
         // The save brought the profile back as it was then. After a slot's save the game's page 0x16C78C reads the profile
         // again by 0x16C44B (this = menu; name, a string by value; ret 12), or it would write back an old list of slots.
@@ -284,8 +290,9 @@ X86_FUNC(sub_00080E30) {
         g_reached = false;
         // the engine's command line, as the training's script uses it (this = engine + 0x2C; command, output; ret 8)
         This(ctx, 0x80770, engine + 0x2C, {GuestText("SAVEGAME FILENAME=TEMP"), R32(kLogDevice)});
-        ctx.ecx = engine;
     }
+    script::engine::Running(ctx, engine, seconds);
+    ctx.ecx = engine;
     __imp__sub_00080E30(ctx, base);
 }
 
