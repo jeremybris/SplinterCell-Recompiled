@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <iterator>
 
 #include <toml++/toml.hpp>
@@ -70,7 +71,7 @@ constexpr Name kNames[] = {
     {0x60, "NUM 0"}, {0x61, "NUM 1"}, {0x62, "NUM 2"}, {0x63, "NUM 3"}, {0x64, "NUM 4"}, {0x65, "NUM 5"}, {0x66, "NUM 6"},
     {0x67, "NUM 7"}, {0x68, "NUM 8"}, {0x69, "NUM 9"}, {0x6A, "NUM *"}, {0x6B, "NUM +"}, {0x6D, "NUM -"}, {0x6E, "NUM ."}, {0x6F, "NUM /"},
     {0xBA, "SEMICOLON"}, {0xBB, "EQUALS"}, {0xBC, "COMMA"}, {0xBD, "MINUS"}, {0xBE, "PERIOD"}, {0xBF, "SLASH"}, {0xC0, "BACKTICK"},
-    {0xDB, "LBRACKET"}, {0xDC, "BACKSLASH"}, {0xDD, "RBRACKET"}, {0xDE, "QUOTE"}, {0xE2, "ISO KEY"},
+    {0xDB, "LBRACKET"}, {0xDC, "BACKSLASH"}, {0xDD, "RBRACKET"}, {0xDE, "QUOTE"}, {0xDF, "OEM 8"}, {0xE2, "ISO KEY"}, {0xC1, "ABNT 1"}, {0xC2, "ABNT 2"},
 };
 
 // read by the game thread, written by the panel's and before the start
@@ -82,7 +83,15 @@ void Restore() {
 }
 const bool g_ready = (Restore(), true);  // without a settings file there is no Load
 
-bool Bindable(int vk) { return !KeyName(vk).empty(); }
+// the key's name in settings.toml, empty for one that has none there
+std::string SavedName(int vk) {
+    if ((vk >= '0' && vk <= '9') || (vk >= 'A' && vk <= 'Z')) return std::string(1, char(vk));
+    for (const Name& n : kNames)
+        if (n.vk == vk) return n.name;
+    return {};
+}
+
+bool Bindable(int vk) { return !SavedName(vk).empty(); }
 
 void Bind(int action, int slot, int vk) {
     if (vk && g_keys[action][1 - slot] == vk) g_keys[action][1 - slot] = 0;
@@ -96,6 +105,12 @@ int g_capture = -1, g_slot = 0;  // the action that waits for a key
 bool g_armed = false;            // the key that began it is up again
 bool g_settling = false;         // the answer is still down
 std::atomic<bool> g_capturing{false};
+std::atomic<int64_t> g_drawn_ms{-10000};  // the page, last
+
+int64_t NowMs() {
+    using namespace std::chrono;
+    return duration_cast<milliseconds>(steady_clock::now().time_since_epoch()).count();
+}
 
 int Pressed() {
     for (int vk = 1; vk < 256; ++vk)
@@ -104,6 +119,11 @@ int Pressed() {
 }
 
 void PollCapture() {
+    // the page was left meanwhile, by a click on another tab or by the controller: nothing waits any more
+    static int last_frame = -1;
+    const int frame = ImGui::GetFrameCount();
+    if (frame != last_frame + 1) g_capture = -1, g_settling = false;
+    last_frame = frame;
     const int vk = Pressed();
     if (g_settling && !vk) g_settling = false;
     if (g_capture >= 0) {
@@ -116,10 +136,9 @@ void PollCapture() {
     }
     const bool busy = g_capture >= 0 || g_settling;
     g_capturing = busy;
-    // or an arrow key for an answer would move on to another box as well
-    ImGuiIO& io = ImGui::GetIO();
-    if (busy) io.ConfigFlags &= ~ImGuiConfigFlags_NavEnableKeyboard;
-    else io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
+    g_drawn_ms = NowMs();
+    // or an arrow key for an answer would move on to another box as well; the panel sets it again each frame
+    if (busy) ImGui::GetIO().ConfigFlags &= ~ImGuiConfigFlags_NavEnableKeyboard;
 }
 
 void BindRow(int action) {
@@ -174,10 +193,7 @@ std::string KeyName(int vk) {
         if (c > ' ' && c < 0x7F) return std::string(1, char(c));
     }
 #endif
-    if ((vk >= '0' && vk <= '9') || (vk >= 'A' && vk <= 'Z')) return std::string(1, char(vk));
-    for (const Name& n : kNames)
-        if (n.vk == vk) return n.name;
-    return {};
+    return SavedName(vk);
 }
 
 std::string KeyFor(int target) {
@@ -187,14 +203,16 @@ std::string KeyFor(int target) {
     return {};
 }
 
-int KeyByName(const std::string& name) {
+int KeyByName(const std::string& given) {
+    std::string name = given;  // someone may have written it by hand
+    for (char& c : name) c = c >= 'a' && c <= 'z' ? char(c - 32) : c;
     if (name.size() == 1 && ((name[0] >= '0' && name[0] <= '9') || (name[0] >= 'A' && name[0] <= 'Z'))) return name[0];
     for (const Name& n : kNames)
         if (name == n.name) return n.vk;
     return 0;
 }
 
-bool Capturing() { return g_capturing && app::panel::IsOpen(); }
+bool Capturing() { return g_capturing && app::panel::IsOpen() && NowMs() - g_drawn_ms < 250; }
 
 void Load(const void* table) {
     Restore();
@@ -216,13 +234,7 @@ void Save(void* table) {
     for (int i = 0; i < kCount; ++i) {
         if (g_keys[i][0] == kTable[i].keys[0] && g_keys[i][1] == kTable[i].keys[1]) continue;
         toml::array set;
-        for (int s = 0; s < 2; ++s) {
-            std::string name;
-            const int vk = g_keys[i][s];
-            for (const Name& n : kNames)
-                if (n.vk == vk) name = n.name;
-            set.push_back(name.empty() && vk ? std::string(1, char(vk)) : name);
-        }
+        for (int s = 0; s < 2; ++s) set.push_back(SavedName(g_keys[i][s]));
         keys.insert(kTable[i].id, set);
     }
     if (!keys.empty()) static_cast<toml::table*>(table)->insert("keys", keys);

@@ -280,9 +280,10 @@ void Key(const SDL_KeyboardEvent& e) {
     if (e.down && !e.repeat) HostKeyDown(vk);
 }
 
-// a mouse button by its Windows code: left 1, right 2, middle 4
+// a mouse button by its Windows code: left 1, right 2, middle 4, and the two at the side 5 and 6
 void Button(const SDL_MouseButtonEvent& e) {
-    int vk = e.button == SDL_BUTTON_LEFT ? 1 : e.button == SDL_BUTTON_RIGHT ? 2 : e.button == SDL_BUTTON_MIDDLE ? 4 : 0;
+    int vk = e.button == SDL_BUTTON_LEFT ? 1 : e.button == SDL_BUTTON_RIGHT ? 2 : e.button == SDL_BUTTON_MIDDLE ? 4
+             : e.button == SDL_BUTTON_X1 ? 5 : e.button == SDL_BUTTON_X2 ? 6 : 0;
     if (vk) g_held[vk] = e.down;
     if (vk == 1 && g_look.left) g_look.left(e.down);
 }

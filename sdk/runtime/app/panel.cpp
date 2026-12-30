@@ -398,13 +398,13 @@ bool Greyed(RowId id) {
 }
 
 // Controllers. The game thread hands over what is held, the frame turns it into the panel's keys. ImGui reads none by
-// itself
+// itself, and forgets its own gamepad keys unless it sees an XInput controller: the triggers are F23 and F24
 
 enum : uint32_t { kPadUp = 1, kPadDown = 2, kPadLeft = 4, kPadRight = 8, kPadA = 16, kPadL = 32, kPadR = 64 };
 constexpr std::pair<uint32_t, ImGuiKey> kPadKeys[] = {
     {kPadUp, ImGuiKey_UpArrow},       {kPadDown, ImGuiKey_DownArrow}, {kPadLeft, ImGuiKey_LeftArrow},
-    {kPadRight, ImGuiKey_RightArrow}, {kPadA, ImGuiKey_Space},        {kPadL, ImGuiKey_GamepadL1},
-    {kPadR, ImGuiKey_GamepadR1},
+    {kPadRight, ImGuiKey_RightArrow}, {kPadA, ImGuiKey_Space},        {kPadL, ImGuiKey_F23},
+    {kPadR, ImGuiKey_F24},
 };
 std::atomic<uint32_t> g_pad_held{0};
 std::atomic<bool> g_pad_apply{false};
@@ -511,7 +511,7 @@ const Tab* GameTab() { return g_page ? &g_tabs[size_t(g_page - 1)] : nullptr; }
 // one tab a page, as wide as they share the line; LB / RB step them
 void DrawTabs() {
     int count = PageCount();
-    int step = ImGui::IsKeyPressed(ImGuiKey_GamepadR1, false) - ImGui::IsKeyPressed(ImGuiKey_GamepadL1, false);
+    int step = ImGui::IsKeyPressed(ImGuiKey_F24, false) - ImGui::IsKeyPressed(ImGuiKey_F23, false);
     if (step) g_page = Wrap(g_page, step, count);
     if (int asked = g_open_page.exchange(-1); asked >= 0) {
         step = 1;  // selects the tab below
@@ -742,6 +742,7 @@ void Draw(double) {
     // the cursor is ImGui's only over the panel
     if (IsOpen()) io.ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;
     else io.ConfigFlags |= ImGuiConfigFlags_NoMouseCursorChange;
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;  // a tab that reads keys itself may take it away for a frame
     io.KeyRepeatRate = 0.1f;  // held arrows step ten times a second, ImGui's twenty is too fast for settings
     // the panel keeps its share of the window, 4:3 ones too; ImGui's own small font is not made smaller
     float scale = std::min(io.DisplaySize.y / 720.0f, io.DisplaySize.x / 960.0f);

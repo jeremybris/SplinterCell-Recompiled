@@ -139,6 +139,8 @@ bool HardwareKey(int vk) {
         focused = fg && GetWindowThreadProcessId(fg, &pid) && pid == GetCurrentProcessId();
         asked = now;
     }
+    // this asks for the buttons as they are on the mouse, the window's messages for them as the player has set them
+    if ((vk == VK_LBUTTON || vk == VK_RBUTTON) && GetSystemMetrics(SM_SWAPBUTTON)) vk ^= VK_LBUTTON | VK_RBUTTON;
     return focused && (GetAsyncKeyState(vk) & 0x8000);
 #else
     return app::KeyHeld(vk);  // none without the keyboard focus
@@ -151,7 +153,7 @@ constexpr int64_t kNever = -100000;
 std::atomic<bool> g_script_key[256];
 std::atomic<int64_t> g_notch_ms[2] = {kNever, kNever};  // the last one up, down
 std::atomic<int> g_notches{0};    // not looked at yet, up positive
-std::atomic<int> g_clicks{0};
+std::atomic<int64_t> g_click_ms{kNever};  // the last one nobody has taken
 std::atomic<bool> g_click_began{false};
 std::atomic<int64_t> g_keyboard_ms{kNever}, g_pad_ms{kNever};
 std::atomic<bool> g_pad_there{false};
@@ -404,9 +406,13 @@ int TakeTyped() {
     return c;
 }
 
-bool TakeClick() { return g_clicks.exchange(0) != 0; }
+bool TakeClick() {
+    constexpr int64_t kOld = 1000;  // made in a movie or a load
+    return NowMs() - g_click_ms.exchange(kNever) < kOld;
+}
 
 bool Cursor(int& x, int& y, int& w, int& h) {
+    if (app::panel::IsOpen()) return false;  // it is the panel's
     if (!mouse::Cursor(x, y, w, h, g_cursor_set)) return false;
     if (g_cursor_set) x = g_cursor_x, y = g_cursor_y;
     return true;
@@ -434,8 +440,8 @@ void Wheel(float notches) {
 }
 
 void LeftButton(bool down) {
-    if (!down && g_click_began.exchange(false)) ++g_clicks;
-    if (down) g_click_began = CurrentView() == View::Menu || CurrentView() == View::Typing;
+    if (!down && g_click_began.exchange(false)) g_click_ms = NowMs();
+    if (down) g_click_began = !app::panel::IsOpen() && (CurrentView() == View::Menu || CurrentView() == View::Typing);
 }
 
 }  // namespace controls
@@ -459,7 +465,7 @@ static void ReadPad(int port, input::Pad& p) {
     if (app::panel::IsOpen()) {
         std::fill(std::begin(g_mode), std::end(g_mode), kNotTheGames);
         g_notches = 0;
-        g_clicks = 0;
+        g_click_ms = kNever;
         return;
     }
     Keyboard(p);
