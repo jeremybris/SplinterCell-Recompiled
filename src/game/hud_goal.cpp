@@ -29,7 +29,7 @@ constexpr int kFlashes = 24, kBoxWidth = 475, kHidden = 100;
 float g_slide = 0;         // what of a point the slide still owes
 bool g_first = true;       // no goal was shown yet
 bool g_showing = false;    // the box was drawn in this frame
-Ref g_pad = 0;             // the EKeyPadInteraction Sam stands at
+Ref g_pad = 0;             // the last EKeyPadInteraction Sam stood at
 Ref g_item = 0;            // in hand
 std::string g_item_name;
 float g_item_seconds = 0;  // left
@@ -70,12 +70,8 @@ script::Hook g_tick{"EQInvHUD.Tick", [](script::Frame& f) {
 std::string Code() {  // of the keypad Sam stands at, "" unless he read it
     const Ref pc = script::Player();
     if (!g_keypad.On() || !g_pad || !pc) return "";
-    bool there = false;  // it still is one of those he can choose
-    for (const Ref pad : script::Actors("EKeyPadInteraction")) there |= pad == g_pad;
-    if (!there || Get<Ref>(g_pad, "InteractionPlayerController") != pc) {
-        g_pad = 0;
-        return "";
-    }
+    // the first while he stands there, the second while he presses its keys
+    if (Get<Ref>(g_pad, "InteractionPlayerController") != pc && Get<Ref>(g_pad, "InteractionController") != pc) return "";
     const Ref keypad = Get<Ref>(g_pad, "MyKeyPad");
     const std::string code = Get<std::string>(keypad, "AccessCode");
     if (code.empty() || Get<bool>(keypad, "bDeleteMe")) return "";
@@ -93,10 +89,6 @@ script::Hook g_touch{"EInteractObject.Touch", [](script::Frame& f) {
     f.Original();
     if (script::Player() && Get<Ref>(f.self, "InteractionPlayerController") == script::Player() && script::PathOf(script::ClassOf(f.self)) == "EKeyPadInteraction")
         g_pad = f.self;
-}};
-script::Hook g_untouch{"EInteractObject.UnTouch", [](script::Frame& f) {
-    f.Original();
-    if (f.self == g_pad) g_pad = 0;
 }};
 
 // ---- The alarms
