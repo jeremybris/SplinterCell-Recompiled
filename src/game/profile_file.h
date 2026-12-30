@@ -19,4 +19,7 @@ void Use(uint32_t info);
 void Fresh();                  // the profile was just made: nothing is known of it, whatever a file there says
 std::filesystem::path Stem();  // the profile's files without the ending, empty without a profile
 
+// what the level was started with, PLAYERNAME= and more. The game clears it after the level's first moment
+std::string LevelOptions();
+
 }  // namespace profile_file

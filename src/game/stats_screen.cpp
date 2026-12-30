@@ -2,9 +2,8 @@
 // EGameMenuHUD.uc for its place at the end of a mission. Counted in mission_stats.cpp.
 //
 // At the end of a mission it comes over the page MISSION COMPLETE once that has been read, and that page waits: its time is held
-// just before it would go away. A leads back to it, and it goes on as on the console. In a mission BACK opens it on the pause
-// menu, where BACK has nothing to do that B does not. The game draws the text and the box; the box is 460x436 as the font needs
-// less than the mod's.
+// just before it would go away. A goes on from both. In a mission BACK opens it on the pause menu, where BACK has nothing to do
+// that B does not; the achievements are the pages after it. The game draws the text and the box.
 #include <algorithm>
 #include <cstdio>
 #include <string>
@@ -206,11 +205,13 @@ script::Hook g_keys{"EGameMenuHUD.s_MissionComplete.KeyEvent", [](script::Frame&
     if (!g_ending) return f.Original();
     const std::string key = f.Get<std::string>("Key");
     const int action = f.Get<int>("Action");
-    if (Is(key, {"Interaction", "FullInventory", "Duck"})) {
+    if (Is(key, {"Interaction", "FullInventory"})) {
         if (action == int(kPress)) g_pressed = true;
         if (action == int(kRelease) && g_pressed) {
             g_pressed = false;
+            const bool last = g_last;
             Leave(f.self);
+            if (!last) return f.Original();  // it goes on at this key, as without the statistics
         }
     }
     f.Return(true);

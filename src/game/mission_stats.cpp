@@ -479,20 +479,6 @@ Hook g_leave_too{"EPattern.LevelChange", [](Frame& f) {
     f.Original();
 }};
 
-// what the level was started with, which the game clears after its first moment
-std::string Started() {
-    constexpr uint32_t kLevel = 0x60, kOptions = 0xD0;
-    const Ref info = script::Level(), level = info ? R32(info + kLevel) : 0;
-    std::string s;
-    uint32_t p = level && R32(level + kOptions + 4) ? R32(level + kOptions) : 0;
-    for (uint16_t c; p && s.size() < 2000; p += 2) {
-        std::memcpy(&c, HostPtr(p), 2);
-        if (!c) break;
-        s += char(c);
-    }
-    return s;
-}
-
 script::OnLevel g_level{[](bool from_save) {
     Record& r = g_record[0];
     if (from_save) {
@@ -505,7 +491,7 @@ script::OnLevel g_level{[](bool from_save) {
         return;
     }
     const std::string map = script::MapName();
-    g_went_on = Started().find("TRAVELDATA=") != std::string::npos;
+    g_went_on = profile_file::LevelOptions().find("TRAVELDATA=TRUE") != std::string::npos;
     std::string from;
     Record last;
     const bool known = FromText(profile_file::Get("run"), from, last);

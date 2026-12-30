@@ -70,8 +70,13 @@ script::Hook g_alarm{"EchelonLevelInfo.IncreaseAlarmStage", [](Frame& f) {
 }};
 
 script::Hook g_checkpoint{"EVolume.Touch", [](Frame& f) {
-    if (Get<bool>(f.self, "bSavegame") && f.Get<Ref>("Other") == script::PlayerPawn() && profile_mode::Elite()) Set(f.self, "bSavegame", false);
+    if (Get<bool>(f.self, "bSavegame") && Get<bool>(f.Get<Ref>("Other"), "bIsPlayerPawn") && profile_mode::Elite()) Set(f.self, "bSavegame", false);
     f.Original();
+}};
+
+// the question at a level's start: its save is made below
+script::Hook g_question{"EPlayerController.InitialSave", [](Frame& f) {
+    if (Training() || !profile_mode::Elite()) f.Original();
 }};
 
 void ShortFuse(Ref mine) {

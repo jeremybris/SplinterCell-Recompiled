@@ -21,7 +21,7 @@ enum Rules { kStandard, kElite, kPermadeath, kBoth };
 enhanced::Option g_rules{"DIFFICULTY", "new_profile_rules", "RULES OF NEW PROFILES", {"STANDARD", "ELITE", "PERMADEATH", "ELITE AND PERMADEATH"}, kStandard};
 
 // the page of a profile, of a menu
-constexpr uint32_t kController = 0x294, kInfo = 0x764;
+constexpr uint32_t kController = 0x294;
 constexpr uint32_t kRow = 0x2D0, kSaveRow = 3;
 constexpr uint32_t kNew = 0x3C8;                         // 0x80: a profile is being made
 constexpr uint32_t kDraft = 0x3CC;                       // its information
@@ -31,6 +31,13 @@ constexpr uint32_t kDifficulty = 0x298;
 
 bool g_asking = false;
 
+std::string Text(uint32_t at) {  // of a string of the engine's
+    std::string s;
+    uint32_t p = R32(at + 4) ? R32(at) : 0;
+    for (uint16_t c; p && s.size() < 100 && (c = R16(p)); p += 2) s += c < 256 ? char(c) : '?';
+    return s;
+}
+
 bool Making(uint32_t menu) { return (R32(menu + kNew) & 0x80) && R32(menu + kDraft); }
 
 void Paint(X86Context& ctx, uint32_t menu, uint32_t canvas) {
@@ -39,7 +46,7 @@ void Paint(X86Context& ctx, uint32_t menu, uint32_t canvas) {
     W32(canvas + kFont, R32(canvas + 0x2C));  // the font of the page's values
     W32(canvas + kColor, R32(canvas + kDark));
     const int w = TextWidth(ctx, canvas, GuestText(names[g_rules.Value()]));
-    Draw(ctx, canvas, 320 - w / 2, 0x7E + 4, GuestText(names[g_rules.Value()]));
+    Draw(ctx, canvas, 320 - w / 2, 263, GuestText(names[g_rules.Value()]));
     W32(canvas + kFont, font);
     W32(canvas + kColor, colour);
     (void)menu;
@@ -108,21 +115,32 @@ static script::Hook g_draw{"EMainMenuHUD.s_PlayerSettings.PostRender", [](script
     This(ctx, 0x172D6E, menu, {canvas, 0, Question(), 0, 0, 0, 0, 0, 0});
 }};
 
-// 0x164E84 (this = menu; ret 8) writes the profile: a new one with 0x40 in kState, which it clears
+// the players the menu knows, a list whose nodes hold them: which of them has this name?
+static uint32_t InfoOf(uint32_t menu, const std::string& name) {
+    constexpr uint32_t kPlayers = 0x424, kFirst = 0x2C, kNext = 0x30, kName = 0x288;
+    const uint32_t players = R32(R32(menu + kController) + kPlayers);
+    for (uint32_t p = players ? R32(players + kFirst) : 0, i = 0; p && i < 100; p = R32(p + kNext), ++i)
+        if (const uint32_t info = R32(p + kFirst); info && Text(info + kName) == name) return info;
+    return 0;
+}
+
+// 0x164E84 (this = menu; ret 8) writes the profile: a new one with 0x40 in kState, which it clears. The list has it then, unless
+// it could not be written
 X86_EXTERN_FUNC(__imp__sub_00164E84);
 X86_FUNC(sub_00164E84) {
-    const uint32_t menu = ctx.ecx;
-    const bool made = R32(menu + kState) & 0x40;
+    const uint32_t menu = ctx.ecx, draft = R32(menu + kDraft);
+    const bool made = (R32(menu + kState) & 0x40) && draft;
+    const std::string name = made ? Text(draft + 0x288) + "_Profile" : std::string();
+    const bool there = made && InfoOf(menu, name);
     __imp__sub_00164E84(ctx, base);
-    if (!made) return;
-    const uint32_t result = ctx.eax;
-    const uint32_t info = R32(R32(menu + kController) + kInfo);
+    const uint32_t result = ctx.eax, info = made && !there ? InfoOf(menu, name) : 0;
+    if (!info) return;
     profile_file::Use(info);
     profile_file::Fresh();  // nothing of an old one with the same name
-    if (g_rules.Value() != kStandard && info) {
+    if (g_rules.Value() != kStandard) {
         profile_file::Set("mode", g_rules.Value());
         if (!profile_file::Save()) LOGE("profile: made without its rules");
     }
-    LOGR("profile: made with rules %d in %s", g_rules.Value(), profile_file::Stem().string().c_str());
+    LOGR("profile: made with rules %d, %s", g_rules.Value(), profile_file::Stem().string().c_str());
     ctx.eax = result;
 }
