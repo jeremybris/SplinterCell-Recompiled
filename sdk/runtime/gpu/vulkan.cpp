@@ -91,6 +91,7 @@ VkFormat Vk(DXGI_FORMAT f) {
         case DXGI_FORMAT_R16_FLOAT: return VK_FORMAT_R16_SFLOAT;
         case DXGI_FORMAT_R16G16_FLOAT: return VK_FORMAT_R16G16_SFLOAT;
         case DXGI_FORMAT_R16G16B16A16_FLOAT: return VK_FORMAT_R16G16B16A16_SFLOAT;
+        case DXGI_FORMAT_R16G16B16A16_UNORM: return VK_FORMAT_R16G16B16A16_UNORM;
         case DXGI_FORMAT_R11G11B10_FLOAT: return VK_FORMAT_B10G11R11_UFLOAT_PACK32;
         case DXGI_FORMAT_BC1_UNORM: return VK_FORMAT_BC1_RGBA_UNORM_BLOCK;
         case DXGI_FORMAT_BC2_UNORM: return VK_FORMAT_BC2_UNORM_BLOCK;
@@ -2191,6 +2192,11 @@ bool VulkanBackend::CreateTargetResource(Target& t, const Surface& s) {
     // the scene, its depth and the colour surfaces drawn with that depth; the title's own maps stay as they are
     uint32_t samples = t.gw == guest_w_ && t.gh == guest_h_ ? msaa_ : 1;
     if (hooks_) hooks_->MakeTarget(s, t.depth, t.gw, t.gh, sc, samples, t.fmt);
+    if (!t.depth && t.fmt != kBgra) {  // a device may lack blending in the hooks' format
+        VkFormatProperties fp;
+        vkGetPhysicalDeviceFormatProperties(physical_, Vk(t.fmt), &fp);
+        if (!(fp.optimalTilingFeatures & VK_FORMAT_FEATURE_COLOR_ATTACHMENT_BLEND_BIT)) t.fmt = kBgra;
+    }
     t.w = std::max(1u, uint32_t(std::lround(t.gw * sc)));
     t.h = std::max(1u, uint32_t(std::lround(t.gh * sc)));
     ImageDesc d{t.depth ? kDepthVk : Vk(t.fmt), t.w, t.h, t.depth ? kDepthUsage : kColorUsage};
