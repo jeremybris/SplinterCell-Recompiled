@@ -35,9 +35,9 @@ uint32_t AirCamera(uint32_t player) {
 
 // the optic cable in use, 0 for none
 uint32_t OpticCable(uint32_t player) {
-    if (unreal::StateOf(player) != "s_OpticCable") return 0;
+    if (!unreal::Same(unreal::StateOf(player), "s_OpticCable")) return 0;
     const uint32_t item = unreal::Object(unreal::Object(player, "EPawn"), "HandItem");
-    return unreal::IsA(item, "EOpticCable") && unreal::StateOf(item) == "s_Sneaking" ? item : 0;
+    return unreal::IsA(item, "EOpticCable") && unreal::Same(unreal::StateOf(item), "s_Sneaking") ? item : 0;
 }
 
 bool Aiming(const std::string& state) {
@@ -46,17 +46,23 @@ bool Aiming(const std::string& state) {
                          "s_RappellingSniping", "s_SplitSniping", "s_Throw"});
 }
 
+// the main menu's object while it asks for a profile's name, 0 otherwise and while a box covers it
+uint32_t NamePage(uint32_t player) {
+    const uint32_t menu = unreal::Object(unreal::Object(player, "myHUD"), "MainMenuHUD");
+    return unreal::Same(unreal::StateOf(menu), "s_KeyBoard") && !(R32(menu + 0x37C) & 1) ? menu : 0;
+}
+
 View Look(uint32_t player) {
     const uint32_t hud = unreal::Object(player, "myHUD");
     const std::string page = unreal::StateOf(hud);
-    if (page == "s_MainMenu") return unreal::StateOf(unreal::Object(hud, "MainMenuHUD")) == "s_KeyBoard" ? View::Typing : View::Menu;
-    if (page == "QuickInventory") return View::List;
+    if (unreal::Same(page, "s_MainMenu")) return NamePage(player) ? View::Typing : View::Menu;
+    if (unreal::Same(page, "QuickInventory")) return View::List;
     if (OneOf(page, {"s_GameMenu", "s_Mission", "s_Training", "s_TrainingFailed", "s_QuickSaveMenu", "s_QuickLoadMenu"})) return View::Menu;
-    if (unreal::StateOf(unreal::Object(player, "egi")) == "s_GameInteractionMenu") return View::List;
+    if (unreal::Same(unreal::StateOf(unreal::Object(player, "egi")), "s_GameInteractionMenu")) return View::List;
     const std::string state = unreal::StateOf(player);
     if (AirCamera(player) || OpticCable(player)) return View::BackOut;
-    if (state == "s_PickLock") return View::Lockpick;
-    if (state == "s_KeyPadInteract") return View::Keypad;
+    if (unreal::Same(state, "s_PickLock")) return View::Lockpick;
+    if (unreal::Same(state, "s_KeyPadInteract")) return View::Keypad;
     if (Aiming(state)) return View::Aim;
     if (OneOf(state, {"s_PlayerWalking", "s_Carry", "s_Grab"})) return View::Walk;
     return View::Full;
@@ -71,6 +77,37 @@ bool AtTabs(uint32_t player) {
     if (unreal::Same(page, "s_Inventory")) return R32(menu + 0x440) == ~0u;
     if (unreal::Same(page, "s_GameInfo")) return R32(menu + 0x3CC) == ~0u;
     return unreal::Same(page, "s_MainMenu") && R32(menu + 0x3B4) == ~0u && !(R32(menu + 0x37C) & 1) && !(R32(menu + 0x3AC) & 1);
+}
+
+// a door's keypad: the button is chosen and pressed as its script does it, by the number in SelectedButton and then A
+void PressKeypad(X86Context& ctx, uint32_t viewport, uint32_t player, int button) {
+    const uint32_t pad = unreal::Object(unreal::Object(player, "Interaction"), "MyKeyPad");
+    const uint32_t chosen = unreal::Offset(pad, "SelectedButton");
+    if (!chosen || !unreal::Same(unreal::StateOf(pad), "s_Use")) return;
+    W32(pad + chosen, uint32_t(button));
+    game_controls::Tap(ctx, viewport, 0xCA);
+}
+
+// The page has a grid of letters to steer through. A typed one goes where its choice would, and DELETE, ENTER and B are pressed
+// for their keys. 0x16AAB1 are its keys, 0x1680A4 adds a letter.
+void Type(X86Context& ctx, uint32_t menu, int c) {
+    constexpr uint32_t kRow = 0x2D4, kColumn = 0x2D8, kKeys = 0x16AAB1, kAdd = 0x1680A4;
+    if (c == '\b') {
+        const uint32_t row = R32(menu + kRow), column = R32(menu + kColumn);
+        W32(menu + kRow, 4);
+        W32(menu + kColumn, 6);
+        This(ctx, kKeys, menu, {kA, kPress, 0});
+        W32(menu + kRow, row);
+        W32(menu + kColumn, column);
+    } else if (c == '\r') {
+        W32(menu + kRow, 5);
+        This(ctx, kKeys, menu, {kA, kRelease, 0});
+    } else if (c == 27) {
+        This(ctx, kKeys, menu, {kB, kRelease, 0});
+    } else {
+        This(ctx, kAdd, menu, {uint32_t(c)});
+        Sound(ctx, menu, kMoveSound, 3);
+    }
 }
 
 }  // namespace
@@ -111,4 +148,9 @@ X86_FUNC(sub_00012440) {
     __imp__sub_00012440(ctx, base);
 
     for (int n = controls::TakeWheel(); n; n += n > 0 ? -1 : 1) game_controls::Tap(ctx, viewport, n > 0 ? 0xD4 : 0xD6);  // D-pad up, down
+    if (const int button = controls::TakeKeypad(); button >= 0) PressKeypad(ctx, viewport, player, button);
+    while (const int c = controls::TakeTyped()) {
+        const uint32_t menu = NamePage(player);  // gone after ENTER
+        if (menu) Type(ctx, menu, c);
+    }
 }

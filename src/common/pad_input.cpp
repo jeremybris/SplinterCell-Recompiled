@@ -387,9 +387,7 @@ void SetView(View view, bool esc_resumes) {
 
 View CurrentView() {
     constexpr int64_t kStale = 250;  // a movie or a load has begun when the game has not read the pads for this long
-    const View view = g_view;
-    if (NowMs() - g_view_ms > kStale) return View::Menu;
-    return view == View::List || view == View::Typing || mouse::InPlay() ? view : View::Menu;
+    return NowMs() - g_view_ms > kStale ? View::Menu : g_view.load();
 }
 
 int TakeWheel() { return std::exchange(g_list_wheel, 0); }
