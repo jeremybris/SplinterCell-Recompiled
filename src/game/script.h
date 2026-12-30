@@ -6,6 +6,9 @@
 //       if (script::Get<int>(f.self, "EPawn.Health") > 0) f.Original();
 //   }};
 //
+// It costs 2 ns for each of the 100 to 320 script calls of a frame, below a microsecond in all. A variable by its name takes
+// 60 ns, one kept as a Slot 1 ns, a call 250 ns, Actors 13 us: once a frame is fine, once for every guard is not.
+//
 // Everything here belongs to the game's thread: inside a Hook, a Native, a Tick, an OnLoad or an OnLevel. Not on the panel's.
 // Names are as in the scripts, upper and lower case alike. Something that is not there reads as 0 and is named once in the log.
 #pragma once
@@ -268,8 +271,8 @@ private:
 template <class T>
 class Store : public StoreBase {
 public:
-    explicit Store(const char* key, Keep keep = kDropped) : StoreBase(key, keep, uint32_t(sizeof(T))) {
-    }
+    explicit Store(const char* key, Keep keep = kDropped)  // one that is not plain bytes cannot be kept in a file
+        : StoreBase(key, std::is_trivially_copyable_v<T> ? keep : kDropped, uint32_t(sizeof(T))) {}
     T& operator[](Ref object) { return *static_cast<T*>(Entry(object, true)); }
     T* Find(Ref object) { return static_cast<T*>(Entry(object, false)); }
 

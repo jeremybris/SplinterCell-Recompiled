@@ -11,6 +11,7 @@
 // v:1,2,3 for a vector, r:0,16384,0 for a rotator, o:Player.EPawn for an object, - for one left out, else text.
 //
 // SC_SCRIPT_TEST=1 tries the parts of script.h against the game 2 seconds into a level, and says OK or FAILED for each.
+#include <chrono>
 #include <cmath>
 #include <cstdlib>
 #include <sstream>
@@ -231,6 +232,14 @@ void RegisterTestPatches() {
 }
 const bool g_registered = g_testing && (RegisterTestHooks(), RegisterTestPatches(), true);
 
+template <class F>
+void Cost(const char* what, F run) {
+    constexpr int kTimes = 20000;
+    const auto began = std::chrono::steady_clock::now();
+    for (int i = 0; i < kTimes; ++i) run();
+    LOGI("script test: %.0f ns for %s", std::chrono::duration<double, std::nano>(std::chrono::steady_clock::now() - began).count() / kTimes, what);
+}
+
 void TryAll() {
     const Ref player = Player(), sam = PlayerPawn();
     Check("a state's event and the Super call in it, once each", g_seen.walking > 10 && g_seen.together == g_seen.walking && g_seen.base == g_seen.walking);
@@ -267,6 +276,13 @@ void TryAll() {
         Call(made, "Destroy");
         Check("and gone", Actors(kMade).size() == before);
     }
+    const Slot health = Look(sam, "Health");
+    int read = 0;
+    Cost("a variable by its name", [&] { read += Get<int>(sam, "Health"); });
+    Cost("one kept as a Slot", [&] { Read(health, read); });
+    Cost("a call", [&] { Call(player, "ReduceCameraSpeed"); });
+    Cost("a call with two hooks on it", [&] { Call(player, "GetSniperPosVar"); });
+    Cost("all actors of a class", [&] { read += int(Actors("EPawn").size()); });
     g_kept[0].number = 7;
     g_kept[sam] = {42, 1.5f};
     Check("our own values", g_kept.Find(sam) && g_kept[sam].number == 42 && !g_kept.Find(player));

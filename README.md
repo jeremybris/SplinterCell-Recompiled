@@ -19,6 +19,7 @@ Needs 64-bit Windows 10 or later and Direct3D 12, Direct3D 11 or Vulkan 1.3.
 - Every checkpoint is kept, also after you close the game. LOAD CHECK POINT lists it as LATEST, below the three slots, and the next checkpoint replaces it. The game still asks whether to save in a slot too.
 - Settings, saves and logs stay in the same folder. When you update, copy `hdd` and `settings.toml` over.
 - **Settings > RECOMP**, in the main menu and the pause menu, has the same settings as F10: resolution, widescreen, display mode and the rest. Press A on the tab, Up / Down to choose, Left / Right or A to change, B to go back. Changes apply at once.
+- **Settings > ENHANCED**, beside it, has the additions from Enhanced SC, also on the ENHANCED page of the F10 panel. As they come, the game plays as on the console, but for fixes.
 - **F10** opens Recomp Settings anywhere.
 - **QUIT GAME**, in the main menu and below EXIT in the pause menu, closes the game after asking. EXIT goes back to the main menu. Alt+F4 closes the game too, without asking.
 - Starting a level closes the window and opens it again for a moment: the original restarts itself there too.
@@ -101,12 +102,14 @@ Not checked yet: a real keyboard and mouse, the menus' pointer in fullscreen, fi
 - `tools\test.sh <name> <seconds,...> [level] [input script]` runs a separate copy and saves pictures to `analysis\`. See the notes at its top.
 - `tools\scripts` holds the input scripts for it, for example `tools/test.sh quit 6,11,16 "" tools/scripts/quit-main.txt`.
 - `tools\sweep.sh` starts the levels, `tools\save_test.py` saves a checkpoint, `tools\panel_test.py` pictures Recomp Settings, `tools\clock.py` measures the level clock, `tools\turn.py` reads the view's angles.
+- `SC_SCRIPT_TEST=1` tries the hooks into the game's scripts (`src\game\script.h`) in a level and logs OK or FAILED for each part, `SC_SCRIPT_DO` reads and changes things in the scripts at given times, `SC_SCRIPT_DUMP` logs the code of a script function, `SC_SCRIPT_STATS=1` counts the calls. See `src\game\script_test.cpp`.
 - `SC_LEVEL=1_1_0Tbilisi` in the environment starts in that map. There is no profile then, so saving a checkpoint fails.
 
 ## Credits
 
 - [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp), the recompiler and runtime this is built on.
 - [SCDA-XBERecomp](https://github.com/TGP482/SCDA-XBERecomp) by TGP482 and Joshhhuaaa, the Double Agent recompilation that the PC controls, field of view, shadow, ambient occlusion and shader model settings come from. MIT, see [LICENSE](LICENSE).
+- [Enhanced SC](https://github.com/Joshhhuaaa/EnhancedSC) by Joshhhuaaa, the mod for the PC version that the ENHANCED page and fixes to the game's scripts come from. MIT, see [LICENSE](LICENSE).
 - The libraries the SDK uses are listed in [sdk/THIRD_PARTY.txt](sdk/THIRD_PARTY.txt).
 
 ## Licence

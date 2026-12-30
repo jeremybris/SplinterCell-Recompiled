@@ -890,6 +890,29 @@
       "defaults": {
         "texture_dump_format": "0"
       }
+    },
+    {
+      "id": "letterbox_cinematics",
+      "label": "Letterbox in cinematics",
+      "group": "Enhanced",
+      "help": "The black bars above and below the game's own scenes. From Enhanced SC.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "letterbox_cinematics": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "letterbox_cinematics": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "letterbox_cinematics": "true"
+      }
     }
   ],
   "groups": [
