@@ -346,6 +346,10 @@ void Keyboard(input::Pad& p) {
     }
     const int x = move[3] - move[2], y = move[0] - move[1];
     const float speed = Speed(view, x && y);
+    if (view == View::BackOut) {  // its zoom, for the thrown cameras
+        if (move[0] || controls::KeyDown(bindings::kWheelUp)) p.buttons |= kUp;
+        if (move[1] || controls::KeyDown(bindings::kWheelDown)) p.buttons |= kDown;
+    }
     if (view == View::Lockpick) PickLock(p, move);
     else p.lx = Axis(x, p.lx, speed), p.ly = Axis(y, p.ly, speed);
     p.rx = Axis(move[7] - move[6], p.rx);
@@ -411,7 +415,7 @@ bool Cursor(int& x, int& y, int& w, int& h) {
 bool KeyboardLast() { return g_keyboard_ms > g_pad_ms || (g_pad_ms == kNever && !g_pad_there); }
 
 bool KeyDown(int vk) {
-    constexpr int64_t kNotchMs = 80;
+    constexpr int64_t kNotchMs = 120;
     if (vk == bindings::kWheelUp || vk == bindings::kWheelDown) return NowMs() - g_notch_ms[vk == bindings::kWheelDown] < kNotchMs;
     return g_script_key[vk & 0xFF] || HardwareKey(vk);
 }
