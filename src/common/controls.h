@@ -17,8 +17,8 @@ enum class View {
     Menu,
     Typing,    // the page for a profile's name: keys are letters
 };
-// esc_resumes: the pause menu is at its tabs, where the pad's B does nothing
-void SetView(View view, bool esc_resumes);
+// esc_resumes: the pause menu is at its tabs, where the pad's B does nothing. interacts: there is something to act on
+void SetView(View view, bool esc_resumes, bool interacts);
 View CurrentView();
 
 // Game thread. Notches of the wheel for a list or a menu since the last call, up positive
@@ -31,6 +31,17 @@ bool TakeClick();    // the left button, pressed and let go in a menu since the 
 bool Cursor(int& x, int& y, int& w, int& h);
 
 bool KeyboardLast();  // the keyboard or the mouse was used after the controller
+
+// The game's thread. The port's own actions, bindings::kPreviousGadget and those after it, on whatever keys they are:
+// true once for each press while playing. Ask every frame, in a script::Tick for one, and one place alone for each action: a
+// press that nobody takes within a quarter of a second is forgotten, so that it does not come true later
+bool TakeAction(int target);
+bool ActionHeld(int target);  // and while it is held down. Both false in a menu
+
+// The game's thread. What the game last got as its controller: 0 to 7 the analog buttons as bindings::Target has them, 16 to 23
+// the others in the pad's order
+bool PadHeld(int button);
+void SetWalkingSpeed(int step);  // 1 to 5, the wheel goes on from there
 
 // Any thread. A key or mouse button is down, or the script holds it; the wheel's two for a moment after a notch
 bool KeyDown(int vk);

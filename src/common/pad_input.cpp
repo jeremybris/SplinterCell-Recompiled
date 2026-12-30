@@ -38,6 +38,7 @@
 #include "app/panel.h"
 #include "common/bindings.h"
 #include "common/controls.h"
+#include "common/enhanced.h"
 #include "common/mouse.h"
 #include "core/input.h"
 #include "core/log.h"
@@ -166,6 +167,13 @@ int g_cursor_x = 0, g_cursor_y = 0;
 int g_list_wheel = 0, g_keypad = -1;
 bool g_esc_resumes = false;
 std::string g_typed;
+struct Own {  // an action the game's side asks for
+    bool held = false;
+    int64_t pressed_ms = kNever;
+};
+Own g_own[bindings::kTargets];
+bool g_interacts = false;
+input::Pad g_given;  // what the game got last
 
 int16_t Axis(int dir, int16_t current, float speed = 1.0f) { return dir ? int16_t(std::lround(float(dir) * speed * 32767.0f)) : current; }
 
@@ -220,6 +228,58 @@ void NotePad(const input::Pad& p) {
         if (now[i] && !was[i]) g_pad_ms = NowMs();
         was[i] = now[i];
     }
+}
+
+// ---- The controller's layouts, from Enhanced SC (MIT, (c) 2026 Joshhhuaaa; EGameInteraction.uc): its own, with a button to
+// whistle, the back to the wall on the left stick and the scope on the right one, and that of the PlayStation version
+
+enhanced::Option g_layout{"CONTROLS", "controller_layout", "CONTROLLER LAYOUT", {"XBOX", "ENHANCED", "PLAYSTATION"}, 0};
+enum { kXbox, kEnhanced, kPlayStation };
+
+// buttons are counted as in PadHeld, others are a bindings::Target of ours
+constexpr int kButtonBits = 16, kLeftStick = kButtonBits + 6, kRightStick = kButtonBits + 7, kOurs = 100;
+
+int MeaningOf(int button, View view) {
+    const int layout = g_layout.Value();
+    if (layout == kXbox || (view != View::Walk && view != View::Aim && view != View::Full && view != View::List)) return button;
+    const bool aim = view == View::Aim;
+    if (layout == kPlayStation && button == kX) return kBlack;
+    if (layout == kPlayStation && button == kBlack) return kX;
+    if (view == View::List) return button;
+    if (button == kWhite) return kOurs + bindings::kWhistle;
+    if (button == kA && aim && !g_interacts) return kWhite;  // reloads
+    if (button == kLeftStick && !aim) return kWhite;         // the back to the wall
+    if (button == kRightStick && aim) return kOurs + bindings::kScope;
+    return button;
+}
+
+int g_means[24];  // a button keeps the meaning it was pressed with
+bool g_means_down[24] = {};
+
+void Layout(input::Pad& p) {
+    const input::Pad was = p;
+    const View view = controls::CurrentView();
+    for (int i = 0; i < 8; ++i) p.analog[i] = 0;
+    p.buttons = 0;
+    for (int b = 0; b < 24; ++b) {
+        if (b >= 8 && b < kButtonBits) continue;
+        const int value = b < 8 ? was.analog[b] : was.buttons >> (b - kButtonBits) & 1 ? 0xFF : 0;
+        const bool down = value >= (b < 8 ? 0x20 : 1);
+        if (down && !g_means_down[b]) {
+            g_means[b] = MeaningOf(b, view);
+            if (g_means[b] >= kOurs) g_own[g_means[b] - kOurs].pressed_ms = NowMs();
+        }
+        if (!down) g_means[b] = b;
+        g_means_down[b] = down;
+        const int as = g_means[b];
+        if (as < 8) p.analog[as] = uint8_t(std::max(int(p.analog[as]), value));
+        else if (as < kOurs && down) p.buttons |= uint16_t(1 << (as - kButtonBits));
+    }
+}
+
+void LayoutHeld() {
+    for (int b = 0; b < 24; ++b)
+        if (g_means_down[b] && g_means[b] >= kOurs) g_own[g_means[b] - kOurs].held = true;
 }
 
 // ---- The keyboard
@@ -308,6 +368,7 @@ void Keyboard(input::Pad& p) {
     if (view == View::List || view == View::Menu) g_list_wheel = std::clamp(g_list_wheel + notches, -10, 10);
     else g_list_wheel = 0;
 
+    for (Own& o : g_own) o.held = false;
     int move[8] = {};  // the left stick up, down, left, right, and the right one
     for (int i = 0; i < bindings::kActions; ++i) {
         const int target = bindings::Get(i).target;
@@ -334,6 +395,7 @@ void Keyboard(input::Pad& p) {
             if (target == bindings::kStart && leave) g_target[i] = 7;
             if (target == bindings::kFaster) g_speed = std::min(g_speed + 1, int(std::size(kSpeeds)) - 1);
             if (target == bindings::kSlower) g_speed = std::max(g_speed - 1, 0);
+            if (target >= bindings::kPreviousGadget) g_own[target].pressed_ms = NowMs();
             if (target == bindings::kTextures) {
                 app::Get().custom_textures = !app::Get().custom_textures;
                 app::Save();
@@ -341,6 +403,7 @@ void Keyboard(input::Pad& p) {
             }
         }
         const int t = g_target[i];
+        if (t >= bindings::kPreviousGadget) g_own[t].held = true;
         if (t < bindings::kButtons) p.analog[t] = 0xFF;
         else if (t < bindings::kMove) p.buttons |= uint16_t(1 << (t - bindings::kButtons));
         else if (t < bindings::kLook && list) p.buttons |= uint16_t(1 << (t - bindings::kMove));  // the D-pad, in the same order
@@ -384,8 +447,9 @@ void Keyboard(input::Pad& p) {
 
 namespace controls {
 
-void SetView(View view, bool esc_resumes) {
+void SetView(View view, bool esc_resumes, bool interacts) {
     g_esc_resumes = esc_resumes;
+    g_interacts = interacts;
     if (view != g_view) LOGI("controls: view %d", int(view));
     g_view = view;
     g_view_ms = NowMs();
@@ -398,6 +462,21 @@ View CurrentView() {
 
 int TakeWheel() { return std::exchange(g_list_wheel, 0); }
 int TakeKeypad() { return std::exchange(g_keypad, -1); }
+
+bool TakeAction(int target) {
+    constexpr int64_t kOld = 250;
+    if (target < 0 || target >= bindings::kTargets) return false;
+    return NowMs() - std::exchange(g_own[target].pressed_ms, kNever) < kOld;
+}
+
+bool ActionHeld(int target) { return target >= 0 && target < bindings::kTargets && g_own[target].held; }
+
+bool PadHeld(int button) {
+    if (button < 0 || button >= 24) return false;
+    return button < 8 ? g_given.analog[button] >= 0x20 : button >= 16 && (g_given.buttons >> (button - 16) & 1);
+}
+
+void SetWalkingSpeed(int step) { g_speed = std::clamp(step, 1, int(std::size(kSpeeds))) - 1; }
 
 int TakeTyped() {
     if (g_typed.empty()) return 0;
@@ -462,13 +541,19 @@ static void ReadPad(int port, input::Pad& p) {
     p.connected = true;
     // the settings have the controller and the keyboard: the game sees an idle pad
     if (app::panel::Steer(port, p)) p = input::Pad{.connected = true};
+    else Layout(p);
     if (app::panel::IsOpen()) {
         std::fill(std::begin(g_mode), std::end(g_mode), kNotTheGames);
         g_notches = 0;
         g_click_ms = kNever;
+        std::fill(std::begin(g_own), std::end(g_own), Own{});
         return;
     }
     Keyboard(p);
+    LayoutHeld();
 }
 
-void ScPadInput(int port, input::Pad& p) { ReadPad(port, p); }
+void ScPadInput(int port, input::Pad& p) {
+    ReadPad(port, p);
+    if (port == 0) g_given = p;
+}

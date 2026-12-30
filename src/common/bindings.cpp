@@ -25,7 +25,7 @@ namespace {
 // Windows' codes, for Linux too
 enum : int { kLmb = 1, kRmb = 2, kMmb = 4, kBackspace = 8, kTab = 9, kEnter = 13, kEscape = 27, kSpace = 32, kLeftKey = 37, kUpKey = 38,
              kRightKey = 39, kDownKey = 40, kDelete = 46, kF1 = 0x70, kF3 = 0x72, kF4 = 0x73, kF10 = 0x79, kLShift = 0xA0,
-             kLCtrl = 0xA2 };
+             kLCtrl = 0xA2, kF2 = 0x71 };
 
 constexpr Action kTable[] = {
     {"forward", "MOVE FORWARD", kMove, {'W', kUpKey}},
@@ -54,6 +54,12 @@ constexpr Action kTable[] = {
     {"pause", "PAUSE", kStart, {kEscape, 'P'}},
     {"controller_page", "CONTROLLER PICTURE", kButtons + 5, {kF1, 0}},
     {"toggle_textures", "TEXTURE REPLACEMENT ON / OFF", kTextures, {0, 0}},
+    {"previous_gadget", "PREVIOUS GADGET", kPreviousGadget, {'4', 0}},
+    {"next_gadget", "NEXT GADGET", kNextGadget, {'5', 0}},
+    {"whistle", "WHISTLE", kWhistle, {'H', 0}},
+    {"scope", "SCOPE", kScope, {'X', 0}},
+    {"toggle_hud", "SHOW / HIDE HUD", kHud, {kF2, 0}},
+    {"still_camera", "CAMERA STANDS STILL", kStillCamera, {0, 0}},
 };
 constexpr int kCount = int(std::size(kTable));
 

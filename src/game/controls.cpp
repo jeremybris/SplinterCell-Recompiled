@@ -14,6 +14,7 @@
 #include "core/log.h"
 #include "cursor.h"
 #include "menu.h"
+#include "script.h"
 #include "unreal.h"
 
 using namespace kernel;
@@ -68,6 +69,12 @@ View Look(uint32_t player) {
     if (Aiming(state)) return View::Aim;
     if (OneOf(state, {"s_PlayerWalking", "s_Carry", "s_Grab"})) return View::Walk;
     return View::Full;
+}
+
+// the button A would do something here: a door, a body, a switch
+bool Interacts(uint32_t player) {
+    const uint32_t manager = unreal::Object(player, "IManager");
+    return manager && script::Count(manager, "Interactions") > 0;
 }
 
 // The pause menu shows its three tabs and none of their pages. Its handlers 0x15A39B, 0x15A7F1 and 0x15F156 ask the same.
@@ -143,7 +150,7 @@ bool Aiming(uint32_t player) { return ::Aiming(unreal::StateOf(player)); }
 X86_EXTERN_FUNC(__imp__sub_00012440);
 X86_FUNC(sub_00012440) {
     const uint32_t viewport = ctx.ecx, player = R32(viewport + kPlayer);
-    controls::SetView(Look(player), AtTabs(player));
+    controls::SetView(Look(player), AtTabs(player), Interacts(player));
     static std::string was;
     const std::string now = unreal::StateOf(player) + " / " + unreal::StateOf(unreal::Object(player, "myHUD"));
     if (now != was) LOGI("controls: player %s", (was = now).c_str());
