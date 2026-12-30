@@ -225,7 +225,7 @@
         "key": "fov",
         "min": 45,
         "max": 140,
-        "step": 1,
+        "step": 5,
         "format": "%.0f"
       },
       "defaults": {
@@ -723,6 +723,54 @@
       }
     },
     {
+      "id": "mouse_sensitivity_vertical",
+      "label": "Vertical sensitivity",
+      "group": "Controls",
+      "help": "Up and down, in percent of the mouse sensitivity.",
+      "slider": {
+        "key": "mouse_sensitivity_vertical",
+        "min": 10,
+        "max": 200,
+        "step": 10,
+        "format": "%.0f"
+      },
+      "defaults": {
+        "mouse_sensitivity_vertical": "100"
+      }
+    },
+    {
+      "id": "aim_sensitivity",
+      "label": "Aim sensitivity",
+      "group": "Controls",
+      "help": "With the weapon drawn, in percent of the mouse sensitivity.",
+      "slider": {
+        "key": "aim_sensitivity",
+        "min": 10,
+        "max": 200,
+        "step": 10,
+        "format": "%.0f"
+      },
+      "defaults": {
+        "aim_sensitivity": "100"
+      }
+    },
+    {
+      "id": "scope_sensitivity",
+      "label": "Scope sensitivity",
+      "group": "Controls",
+      "help": "In a scope, in percent, on top of the slowing that comes with its zoom.",
+      "slider": {
+        "key": "scope_sensitivity",
+        "min": 10,
+        "max": 200,
+        "step": 10,
+        "format": "%.0f"
+      },
+      "defaults": {
+        "scope_sensitivity": "100"
+      }
+    },
+    {
       "id": "mouse_invert_y",
       "label": "Invert mouse",
       "group": "Controls",
@@ -743,6 +791,29 @@
       ],
       "defaults": {
         "mouse_invert_y": "false"
+      }
+    },
+    {
+      "id": "mouse_invert_x",
+      "label": "Invert mouse sideways",
+      "group": "Controls",
+      "help": "Moving the mouse left looks right.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "mouse_invert_x": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "mouse_invert_x": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "mouse_invert_x": "false"
       }
     },
     {

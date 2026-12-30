@@ -31,29 +31,58 @@ The release zip carries a `recomplauncher.json`, so [RecompLauncher](https://rec
 
 - **Display** - Monitor, display mode (borderless by default), resolution, render resolution, V-Sync, HDR output, frame rate limit, colour blind modes.
 - **Graphics** - DirectX 12, DirectX 11 or Vulkan, MSAA, anisotropic filtering.
+- **Shadows, ambient occlusion, shader model** - Shadow resolution up to 8192 x 4096, shadow distance, soft shadow edges, SSAO or GTAO, and shader model 3.0. See the table below.
+- **Field of view** - 45 to 140 degrees, 75 as on the Xbox. Scopes, cameras, the optic cable and cutscenes keep the game's own view.
 - **Widescreen** - A wider view in levels when the resolution is wide. The HUD, the pause menu and the rifle scope keep their shape, in the middle 4:3 part of the picture. The main menu and movies stay 4:3.
-- **Mouse look** - Turns the view directly. Sensitivity and Invert Mouse are in Recomp Settings.
+- **PC controls** - Keyboard and mouse beside a controller, always on: mouse look, keys you can change, walking speed on the wheel, a mouse pointer in the menus, and prompts that name the key or the button, whichever you used last.
 - **Skip Intro Videos** - On by default.
 - **Skip Mission Videos** - HOLD A (default): hold A for a second to skip a mission video, a short press does nothing. PRESS A: a short press skips it, as on the Xbox. START skips it either way.
 - **Texture replacement and dumping** - `textures\replacement` and `textures\dumps`.
 
+### Graphics settings
+
+In the RECOMP tab of the game's Settings and in the F10 panel. They apply at once, and the defaults give the console's picture. Everything past them costs graphics card time, the 4096 shadow map and the soft filter most.
+
+| Setting | Key in `settings.toml` | Values |
+|---|---|---|
+| FIELD OF VIEW | `fov` | 45 to 140, default 75: degrees across a 4:3 picture, and Widescreen adds to it |
+| SHADOW RESOLUTION | `shadow_resolution` | 0 follows the render resolution (default), 512 as on the console, 1024, 2048, 4096 |
+| SHADOW DISTANCE | `shadow_distance` | 1 (default), 2, 4, 8: lights and their shadows turn off this many times further away. A small difference in most places |
+| SHADOW FILTER | `shadow_filter` | 0 the console's (default), 1 soft edges |
+| AMBIENT OCCLUSION | `ambient_occlusion` | 0 off (default), 1 SSAO, 2 GTAO: darker corners and contact shadows. Off in night and thermal vision |
+| SHADER MODEL | `shader_model` | 1 the console's (default), 3: light adds up past white, and bright lamps and windows get a soft glow. A new look, not the original's. Off in night and thermal vision |
+| TEXTURE REPLACEMENT | `custom_textures` | On by default: draws the images in `textures\replacement` |
+| TEXTURE DUMPING | `dump_textures` | Off by default: saves the game's textures to `textures\dumps` |
+| DUMP FORMAT | `texture_dump_format` | 0 PNG (default), 1 DDS |
+
 ### Keyboard and mouse
 
-| Key | Xbox button | In play |
-|---|---|---|
-| W A S D | Left stick | Move |
-| Mouse | Right stick | Look |
-| Left button | Right trigger | Fire |
-| Right button | Left trigger | Secondary fire |
-| F, middle button | Y | Aim |
-| E, Enter | X | Interact |
-| Space | A | Jump, select in menus |
-| C, left Ctrl | B | Crouch, back in menus |
-| Q, G | White | Quick inventory |
-| R | Black | |
-| V / Z | Left / right stick click | |
-| 1 2 3 4, arrows | D-pad | Left: night vision, right: thermal vision |
-| Esc / Tab | START / BACK | Pause / BACK |
+| Action | Keys |
+|---|---|
+| Move | W A S D, arrows |
+| Walk faster / slower, five speeds | Wheel up / down |
+| Look | Mouse, I K J L |
+| Jump; scope while aiming | Space, left Shift |
+| Crouch | C, left Ctrl |
+| Interact | E, Enter |
+| Draw or holster the weapon | F, middle button |
+| Fire, use the gadget | Left button |
+| Second fire | Right button |
+| Reload | R |
+| Back to the wall | Q |
+| Rate of fire | V |
+| Quick inventory: hold, then move keys or wheel | Tab, G |
+| Night vision | 1, N |
+| Thermal vision, once Sam has it | 2, T |
+| Reset the camera | Z |
+| Pause | Esc, P |
+| Controller picture | F1 |
+| Texture replacement on / off | not set |
+
+- **Changing keys** - The KEYS row in the RECOMP tab, or the CONTROLS page of the F10 panel: two keys for each action. Enter or a click, then the new key; Delete or the right button clears one. One key given to two actions does both.
+- **Mouse settings** - MOUSE, VERTICAL, AIM and SCOPE SENSITIVITY, INVERT MOUSE and INVERT MOUSE X.
+- **Gadgets** - Keypads take the digits or the number pad; Backspace, Delete or Num * for `*`, Num . for `#`. Lock picks: W up-left, A down-left, S down-right, D up-right. Thrown cameras: mouse to look, wheel or W / S to zoom. Esc leaves them.
+- **Menus** - Point and click, right button to go back, wheel to move up and down. Or arrows, W A S D, Enter or Space to accept, Esc or Backspace to go back, Q to delete, R to create, P to resume. Profile names can be typed. The lists of goals, notes and data, and the brightness, contrast and position pages, work by keys only.
 
 ## Building
 
@@ -63,7 +92,9 @@ Needs Visual Studio 2022 with Desktop development with C++, the C++ Clang tools 
 
 Checked with scripted input: all 24 maps start and draw on Direct3D 12. Logos and intro movie, main menu, new profile, profile kept after a restart, briefing, the first cutscene, saving a checkpoint and loading it back into play. Moving, aiming, firing, pause menu, night and thermal vision, mouse look, widescreen at 1280x720, and Recomp Settings. The RECOMP tab from the main menu and the pause menu: resolution and widescreen changed in play. Widescreen against 4:3: HUD, messages, pause menu with its inventory films, rifle aiming, scope, sticky and diversion cameras, optic cable, laser microphone, lock pick, keypad, retinal scanner, mission failed, night and thermal vision. QUIT GAME from the main menu, in a level and after loading a checkpoint: YES, NO, B and START. Mission videos: held A, short presses, START, both settings, and one hold through two videos in a row. The level clock runs at real speed. Direct3D 11 and Vulkan match Direct3D 12 in one level. The kept checkpoint: after answering NO to the game's question and after ending the program, replaced by a later one, loaded from the main menu and after mission failed, slots still loading, and deleted with its profile. With the arguments and folder RecompLauncher gives it: building the code, starting the build again when it is done, four wrong copies refused, settings read from its file, a checkpoint loaded from an image laid out like a full disc dump, and QUIT GAME.
 
-Not checked yet: finishing a level and moving on to the next, a full playthrough, a real controller, sound by ear, fullscreen and borderless, frame rate on an otherwise idle PC, RecompLauncher itself, Linux through Proton. The reverb of the original is missing. Xbox Live does not work, so DOWNLOAD LEVELS is left out of the main menu.
+The graphics settings and the PC controls, all by scripted input: every setting on at once with Direct3D 12, Direct3D 11 and Vulkan, and the defaults against the version before them, pixel for pixel the same on Direct3D 11 and Vulkan. The field of view at 45 to 140 in the first area of 16 levels. Every key, the mouse in the menus, changed keys, prompts, keypad, lock pick, thrown camera, scope and optic cable.
+
+Not checked yet: a real keyboard and mouse, the menus' pointer in fullscreen, finishing a level and moving on to the next, a full playthrough, a real controller, sound by ear, fullscreen and borderless, frame rate on an otherwise idle PC, RecompLauncher itself, Linux through Proton. The reverb of the original is missing. Xbox Live does not work, so DOWNLOAD LEVELS is left out of the main menu.
 
 ## Testing tools
 
@@ -75,6 +106,7 @@ Not checked yet: finishing a level and moving on to the next, a full playthrough
 ## Credits
 
 - [Xbox XBE Recomp](https://github.com/TGP482/XboxXBE-Recomp), the recompiler and runtime this is built on.
+- [SCDA-XBERecomp](https://github.com/TGP482/SCDA-XBERecomp) by TGP482 and Joshhhuaaa, the Double Agent recompilation that the PC controls, field of view, shadow, ambient occlusion and shader model settings come from. MIT, see [LICENSE](LICENSE).
 - The libraries the SDK uses are listed in [sdk/THIRD_PARTY.txt](sdk/THIRD_PARTY.txt).
 
 ## Licence

@@ -242,7 +242,10 @@ X86_FUNC(sub_000B9310) {
     auto squeezed = [](float x) { return kWidth / 2 + (x - kWidth / 2) / kWiden; };
     tile[kX1] = squeezed(x1);
     tile[kX2] = squeezed(x2);
-    const bool left = std::fabs(x1) <= kEdge, right = std::fabs(x2 - kWidth) <= kEdge;
+    // the frames of the HUD's boxes, 8 across at most, meet the edge too when the player's screen position puts them there
+    constexpr float kFrame = 12.0f;
+    const bool wide = x2 - x1 > kFrame;
+    const bool left = wide && std::fabs(x1) <= kEdge, right = wide && std::fabs(x2 - kWidth) <= kEdge;
     float strip[kArgs];
     if (left || right) {
         // cut a little inside: the outermost columns of a scope's mask hold some of its neighbour in the texture
