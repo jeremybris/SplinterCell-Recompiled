@@ -2,6 +2,7 @@
 
 #include "app/app.h"
 #include "app/panel.h"
+#include "common/extras.h"
 #include "common/mouse.h"
 #include "kernel/kernel.h"
 
@@ -65,6 +66,8 @@ static void Init() {
     });
     app::panel::AddRows({"RESOLUTION", DisplayRows, [] { app::g_widescreen = 0; }});
     app::panel::AddRows({"AUDIO MODE", GameRows, RestoreGameRows});
+    extras::AddRows();
+    extras::StartRenderer();
 }
 
 // what the runtime asks of the game; strings must be set, hooks may stay null
@@ -80,6 +83,12 @@ const app::GameInfo app::kGame = {
     .options = {{"skip_intro", &g_sc_skip_intro, nullptr},
                 {"hold_to_skip", &g_sc_hold_to_skip, nullptr},
                 {"widescreen", nullptr, &app::g_widescreen},
+                {"fov", nullptr, &extras::fov},
+                {"shadow_resolution", nullptr, &extras::shadow_resolution},
+                {"shadow_distance", nullptr, &extras::shadow_distance},
+                {"shadow_filter", nullptr, &extras::shadow_filter},
+                {"ambient_occlusion", nullptr, &extras::ambient_occlusion},
+                {"shader_model", nullptr, &extras::shader_model},
                 {"mouse_sensitivity", nullptr, &mouse::sensitivity},
                 {"mouse_invert_y", &mouse::invert_y, nullptr}},
     .load = nullptr,
