@@ -6,7 +6,9 @@
 //   spawn <class> [units ahead]        before Sam; it is then Last
 //   go <class> [number] [ahead] [side] puts Sam beside an actor of the level, looking at it
 //   list <class>                       the actors of a class
+//   console <line>                     a command of the engine's, as TRAVEL MAPNAME=1_2_1DefenseMinistry
 //   save                               as at a checkpoint of the training: the latest checkpoint
+// @1_1_0 before it: only in maps that begin so; @2: only in the second level that this run of the game begins.
 // An object is Player, Sam, Level, Last or a class, its first actor, and may go on: Player.ActiveGun. Values: 5, 0.5, true, n:Name,
 // v:1,2,3 for a vector, r:0,16384,0 for a rotator, o:Player.EPawn for an object, - for one left out, else text.
 //
@@ -16,6 +18,7 @@
 #include <cstdlib>
 #include <sstream>
 
+#include "common/controls.h"
 #include "core/log.h"
 #include "kernel/kernel.h"
 #include "script.h"
@@ -87,7 +90,18 @@ std::string Show(const Slot& s) {
 void Do(const std::string& what) {
     std::istringstream in(what);
     std::string verb, a, b, c;
-    in >> verb >> a >> b >> c;
+    in >> verb;
+    if (verb.starts_with('@')) {
+        const bool number = verb.find_first_not_of("0123456789", 1) == std::string::npos;
+        if (number ? controls::LevelsBegun() != std::atoi(verb.c_str() + 1) : MapName().compare(0, verb.size() - 1, verb, 1) != 0) return;
+        in >> verb;
+    }
+    if (verb == "console") {
+        std::getline(in >> std::ws, a);
+        Call(Player(), "ConsoleCommand", {a});
+        return LOGR("script test: console %s", a.c_str());
+    }
+    in >> a >> b >> c;
     const std::string whole = a;
     std::string answer = "?";
     if (verb == "get" || verb == "set") {
@@ -162,6 +176,9 @@ Tick g_tick{[](const Moment& m) {
     static std::vector<Step> plan = Plan();
     static size_t next = 0;
     static float now = 0;
+    static int level = 0;
+    static const bool by_level = std::any_of(plan.begin(), plan.end(), [](const Step& s) { return s.what[0] == '@' && std::isdigit(uint8_t(s.what[1])); });
+    if (by_level && std::exchange(level, controls::LevelsBegun()) != controls::LevelsBegun()) next = 0, now = 0;
     if (next >= plan.size()) return;
     now += m.real;
     while (next < plan.size() && now >= plan[next].at) Do(plan[next++].what);

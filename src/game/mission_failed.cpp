@@ -16,6 +16,8 @@
 #include "common/enhanced.h"
 #include "core/log.h"
 #include "menu.h"
+#include "mission_stats.h"
+#include "profile_mode.h"
 #include "script.h"
 
 using namespace kernel;
@@ -50,6 +52,7 @@ struct Save {
     std::string file, map;  // the game's path
 };
 Save g_save;
+bool g_only_quit = false;  // Permadeath: the profile starts over, there is nothing to go back to
 
 std::string Text(uint32_t p) {
     std::string s;
@@ -162,7 +165,9 @@ script::Hook g_begin{"EGameMenuHUD.s_MissionFailed.BeginState", [](script::Frame
     g_seconds = 0;
     g_ask = Ask::Nothing;
     g_done = false;
-    FindSave(script::Context(), f.self);
+    g_only_quit = profile_mode::Permadeath() && stats::Mission(script::MapName()) > 0;
+    if (g_only_quit) g_save = {};
+    else FindSave(script::Context(), f.self);
     f.Original();
 }};
 
@@ -195,6 +200,14 @@ script::Hook g_key{"EGameMenuHUD.s_MissionFailed.KeyEvent", [](script::Frame& f)
         return;
     }
     if (event != kRelease) return;
+    if (g_only_quit) {
+        if (key == kA || key == kStart || key == kB || key == kBack) {
+            g_done = true;
+            Sound(ctx, menu, kSelectSound, 3);
+            Quit(ctx, menu);
+        }
+        return;
+    }
     if (key == kA || key == kStart) {
         if (g_save.file.empty()) return;
         g_done = true;
@@ -227,7 +240,7 @@ script::Hook g_draw{"EGameMenuHUD.s_MissionFailed.PostRender", [](script::Frame&
                                                               {"Y", "R", "LOAD A GAME"},
                                                               {"X", "Q", "RESTART THE MISSION"},
                                                               {"B", "ESC", "QUIT TO THE MAIN MENU"}}};
-    const size_t from = g_save.file.empty() ? 1 : 0;
+    const size_t from = g_only_quit ? 3 : g_save.file.empty() ? 1 : 0;
     constexpr int kTop = 390, kPitch = 16, kMiddle = 320;
     // a black field: 0x14D890 (this = canvas; x, y, width, height, color, alpha, a set of textures; ret 28)
     static const uint32_t black = [] {

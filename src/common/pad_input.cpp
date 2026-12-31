@@ -15,7 +15,7 @@
 // LS_RIGHT RS_UP RS_DOWN RS_LEFT RS_RIGHT, and MOUSE:<x>:<y>, counts spread over the step. For the keyboard and mouse:
 // KEY:<name>, a key or button by its name in bindings.cpp with _ for a space (KEY:W, KEY:ESC, KEY:LMB); at the first of the
 // two times WHEEL:<notches>, up positive, CURSOR:<x>:<y>, pixels of the window, and CLICK.
-// Lines starting with # are skipped. The script works without the window focus.
+// Lines starting with # are skipped; "@2 " before a line: only in the second level of this run of the game. The script works without the window focus.
 #ifdef _WIN32
 #ifndef NOMINMAX
 #define NOMINMAX
@@ -58,10 +58,12 @@ struct Step {
     float mx = 0, my = 0;  // mouse counts still to give
     int key = 0;           // held
     enum Once { kNone, kWheel, kCursor, kClick } once = kNone;  // done at from; mx, my are the notches or the place
+    int level = 0;  // only in this one
 };
 
 std::vector<Step> g_script;
 bool g_script_loaded = false;
+int g_level = 0;  // how many this run has begun: each is a new process, which inherits the count
 std::chrono::steady_clock::time_point g_start;
 
 void LoadScript() {
@@ -98,6 +100,9 @@ void LoadScript() {
     char line[128], name[48];
     while (std::fgets(line, sizeof(line), f)) {
         double from, to;
+        int level = 0, skip = 0;
+        if (std::sscanf(line, "@%d %n", &level, &skip) == 1) std::memmove(line, line + skip, std::strlen(line + skip) + 1);
+        const size_t before = g_script.size();
         if (line[0] == '#' || std::sscanf(line, "%lf %lf %47s", &from, &to, name) != 3) continue;
         if (float mx, my; std::sscanf(name, "MOUSE:%f:%f", &mx, &my) == 2) g_script.push_back({from, to, 0, -1, 0, 0, 0, 0, mx, my});
         Step step{from, to, 0, -1, 0, 0};
@@ -115,6 +120,7 @@ void LoadScript() {
             if (!std::strcmp(n.name, name)) g_script.push_back({from, to, n.buttons, n.analog, n.lx, n.ly});
         for (auto& n : kRight)
             if (!std::strcmp(n.name, name)) g_script.push_back({from, to, 0, -1, 0, 0, n.rx, n.ry});
+        for (size_t i = before; i < g_script.size(); ++i) g_script[i].level = level;
     }
     std::fclose(f);
     LOGR("input script: %zu steps from %s", g_script.size(), path);
@@ -192,6 +198,7 @@ void RunScript(input::Pad& p) {
     p.connected = true;
     bool keys[256] = {};
     for (Step& s : g_script) {
+        if (s.level && s.level != g_level) continue;
         if (s.once && t >= s.from) {
             if (t < s.from + 1.0) {  // else it was for the program before this one
                 if (s.once == Step::kWheel) controls::Wheel(s.mx);
@@ -468,7 +475,19 @@ View CurrentView() {
     return NowMs() - g_view_ms > kStale ? View::Menu : g_view.load();
 }
 
+int LevelsBegun() { return g_level; }
 void LevelBegan() {
+    static int64_t last = kNever;  // a save loaded from the menu begins its level twice
+    const bool same = NowMs() - last < 3000;
+    last = NowMs();
+    if (!same) {
+        const char* const before = std::getenv("SC_LEVELS_BEGUN");
+        g_level = (before ? std::atoi(before) : 0) + 1;
+#ifdef _WIN32
+        _putenv_s("SC_LEVELS_BEGUN", std::to_string(g_level).c_str());
+#endif
+        if (std::any_of(g_script.begin(), g_script.end(), [](const Step& s) { return s.level > 0; })) g_start = std::chrono::steady_clock::now();
+    }
     if (g_start == std::chrono::steady_clock::time_point::max()) g_start = std::chrono::steady_clock::now();
 }
 

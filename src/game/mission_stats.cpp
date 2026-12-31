@@ -538,8 +538,8 @@ void Complete() {
     profile_file::Save();
 }
 Hook g_end{"EPlayerController.EndMission", [](Frame& f) {
-    const bool complete = f.Get<bool>("bMissionComplete");
     const Ref player = f.self;
+    const bool complete = f.Get<bool>("bMissionComplete") && Get<int>(player, "EPawn.Health") > 0;  // see mission_end.cpp
     const int before = Get<int>(player, "iGameOverMsg");
     f.Original();
     // a failure that came first stays one, and the game does not take this call then
