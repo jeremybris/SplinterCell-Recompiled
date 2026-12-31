@@ -36,6 +36,7 @@ const Meeting* g_here = nullptr;
 bool g_now = false;             // our own start of it
 Store<int> g_put_off{"briefing_put_off", kSaved};  // of the briefing's pattern
 float g_wait = 0;
+bool g_loaded = false;  // out of a save: the goal tells then, should the kept value be lost
 
 bool Later(Ref p) {
     if (g_now || !g_option.On()) return false;
@@ -61,7 +62,7 @@ Tick g_tick{[](const Moment& m) {
     g_wait = 0.25f;
     for (const Ref p : Actors(g_here->pattern)) {
         const int* const off = g_put_off.Find(p);
-        if (!off || !*off) continue;
+        if ((!off || !*off) && (!g_loaded || Goal(g_here->goal) || CodeAt(p) >= 0)) continue;
         const Ref friend_ = Named(g_here->cls, g_here->name);
         if (Get<int>(Player(), "iGameOverMsg", -1) != -1) return;
         bool now = !g_option.On() || Down(friend_);
@@ -89,6 +90,9 @@ OnJump g_inside{"P_2_2_1_Ktech_Communications", "InfiltrateDone", [](Ref p) {
                     return true;
                 }};
 
-OnLevel g_level{[](bool) { g_here = Here(); }};
+OnLevel g_level{[](bool from_save) {
+    g_here = Here();
+    g_loaded = from_save;
+}};
 
 }  // namespace

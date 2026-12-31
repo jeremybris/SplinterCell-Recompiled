@@ -80,7 +80,9 @@ Hook g_dougherty{"EPattern.CheckIfIsDead", [](Frame& f) {
 // ---- Kalinatek
 
 // P_2_2_1_Ktech_InterceptedComms.uc: two dead men had a talk
-OnJump g_intercepted{"P_2_2_1_Ktech_InterceptedComms", "IComm2217", [](Ref p) { return Down(PawnOf(p, 1)) || Down(PawnOf(p, 2)); }};
+OnJump g_intercepted{"P_2_2_1_Ktech_InterceptedComms", "IComm2217", [](Ref) {  // by name: before its first jump the scene knows nobody
+                         return Down(Named("EPawn", "EMafiaMuscle13")) || Down(Named("EPawn", "EMafiaMuscle11"));
+                     }};
 
 // P_2_2_2_Ktech_HostagesWallMines.uc: the checkpoint after the wall mines came 5 s later, with Sam standing still
 Patch g_wall_mines{"P_2_2_2_Ktech_HostagesWallMines.Pattern", "61 00 1E f:5 16", "61 00 1E f:1.5 16"};
@@ -105,9 +107,9 @@ Hook g_wilkes{"EPawn.TakeDamage", [](Frame& f) {
 
 // ---- Chinese Embassy
 
-// P_4_1_1_CEmb_ZetsGoToNextLevel.uc: to the next level only after the talk with the contact
+// P_4_1_1_CEmb_ZetsGoToNextLevel.uc: to the next level only after the talk with the contact, if he can still talk
 OnJump g_next_level{"P_4_1_1_CEmb_ZetsGoToNextLevel", "Milestone", [](Ref) {
-                        if (GoalDone("4_1_1")) return false;
+                        if (GoalDone("4_1_1") || Down(Named("EPawn", "ECIABureaucrat0"))) return false;
                         for (const Ref v : Actors("EVolume"))  // it speaks once only, and has to again
                             if (Get<Name>(v, "GroupTag") == Name("NextLevel")) Set(v, "bAlreadyVisited", false);
                         return true;
@@ -116,20 +118,15 @@ OnJump g_next_level{"P_4_1_1_CEmb_ZetsGoToNextLevel", "Milestone", [](Ref) {
 // P_4_1_1_CEmb_TempIntro.uc: Frances hurt and then dead began Lambert's last words twice
 OnJump g_failed_once{"P_4_1_1_CEmb_GameOver", "MissionFailed", [](Ref p) { return CodeAt(p) >= 0 && Get<bool>(p, "bIsRunning"); }};
 
-// P_4_1_2_CEmb_FrancesCasualty.uc, P_4_1_2_CEmb_FeirongGuards.uc: killed at once, nobody was told
-Hook g_frances{"P_4_1_2_CEmb_FrancesCasualty.EventCallBack", [](Frame& f) {
-                   f.Original();
-                   if (EventOf(f) == kDead) Jump(f.self, "DeadRinger");
-               }};
-Hook g_feirong{"P_4_1_2_CEmb_FeirongGuards.EventCallBack", [](Frame& f) {
-                   f.Original();
-                   if (EventOf(f) == kDead) Jump(f.self, "FeirongGuards");
-               }};
-// P_4_1_2_CEmb_WTF.uc: and then Lambert spoke of the wrong thing
+// P_4_1_2_CEmb_FeirongGuards.uc, P_4_1_2_CEmb_WTF.uc: Feirong's guards killed at once, before the last talk was heard, and
+// Lambert spoke of the wrong thing. Every other death stays the level's own business
 OnJump g_wrong_words{"P_4_1_2_CEmb_WTF", "WTF", [](Ref) {
-                         if (!OnMap("4_1_2ChineseEmbassy")) return false;
-                         for (const char* name : {"EFeirong0", "EChineseSoldier12", "EChineseSoldier25", "EChineseSoldier26"})
-                             if (const Ref a = Named("EPawn", name); a && Dead(a)) return true;
+                         if (Get<int>(Level(), "VarObject.LastMikDone")) return false;
+                         if (!Dead(Named("EPawn", "EChineseSoldier25")) && !Dead(Named("EPawn", "EChineseSoldier26"))) return false;
+                         for (const Ref p : Actors("P_4_1_2_CEmb_FeirongGuards")) {
+                             if (!Get<bool>(p, "bDisableMessages")) Jump(p, "FeirongGuards");
+                             return true;
+                         }
                          return false;
                      }};
 
@@ -173,9 +170,10 @@ OnJump g_court{"P_4_2_1_Abt_Court2Backup", nullptr, [](Ref p) {
                    return false;
                }};
 
-// P_4_2_1_Abt_Lvl1Room1.uc: a man who only goes to look has not found Sam
+// P_4_2_1_Abt_Lvl1Room1.uc: a man who only goes to look has not found Sam. While the scene alone leads the men it has to
+// let them go, or nobody goes to look
 Hook g_room{"P_4_2_1_Abt_Lvl1Room1.EventCallBack", [](Frame& f) {
-                if (EventOf(f) != 7) f.Original();
+                if (EventOf(f) != 7 || Get<bool>(f.self, "bEventExclusivity")) f.Original();
             }};
 
 // P_4_2_2_Abt_LambertNote.uc: no failure over alarms in the fight that cannot be avoided, and Grinko's goal once

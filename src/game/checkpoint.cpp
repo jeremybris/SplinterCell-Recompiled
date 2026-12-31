@@ -296,6 +296,14 @@ X86_FUNC(sub_00080E30) {
     __imp__sub_00080E30(ctx, base);
 }
 
+// 0x174FB1, the library's XFindClose (handle; ret 4). 0x16C44B hands it the -1 of a search that found no profile at all, and
+// it read there
+X86_EXTERN_FUNC(__imp__sub_00174FB1);
+X86_FUNC(sub_00174FB1) {
+    if (R32(ctx.esp + 4) == 0xFFFFFFFF) return Return(ctx, 0, 1);
+    __imp__sub_00174FB1(ctx, base);
+}
+
 // ---- Loading ---------------------------------------------------------------------------------------------------------
 
 // 0x1681D4 (this = menu; key, event, seconds; ret 12) gets the keys where a profile is chosen. A profile with no save that

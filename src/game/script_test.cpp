@@ -7,7 +7,7 @@
 //   go <class> [number] [ahead] [side] puts Sam beside an actor of the level, looking at it
 //   list <class>                       the actors of a class
 //   save                               as at a checkpoint of the training: the latest checkpoint
-// An object is Player, Sam, Level, Last or a class, its first actor, and may go on: Player.ActiveGun. Values: 5, 0.5, true, n:Name,
+// An object is Player, Sam, Level, Last, a class, its first actor, or the name of an actor, and may go on: Player.ActiveGun. Values: 5, 0.5, true, n:Name,
 // v:1,2,3 for a vector, r:0,16384,0 for a rotator, o:Player.EPawn for an object, - for one left out, else text.
 //
 // SC_SCRIPT_TEST=1 tries the parts of script.h against the game 2 seconds into a level, and says OK or FAILED for each.
@@ -40,8 +40,10 @@ Ref Root(std::string& path) {
     if (unreal::Same(first, "Sam")) return PlayerPawn();
     if (unreal::Same(first, "Level")) return Level();
     if (unreal::Same(first, "Last")) return g_last;
-    const std::vector<Ref> all = Actors(first.c_str());
-    return all.empty() ? 0 : all[0];
+    if (const std::vector<Ref> all = Actors(first.c_str()); !all.empty()) return all[0];
+    for (const Ref a : Actors("Actor"))
+        if (unreal::Same(unreal::NameOf(a), first.c_str())) return a;
+    return 0;
 }
 
 Ref Object(std::string path) {
