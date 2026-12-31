@@ -6,6 +6,7 @@
 // that owns it says that the player went into the page below the tabs. The game's code only knows tabs 0 and 1, so all
 // input to the tabs from 2 on is taken here, except for B, which leaves the page or the menu as ever.
 #include <algorithm>
+#include <chrono>
 #include <iterator>
 #include <string>
 #include <vector>
@@ -38,10 +39,12 @@ constexpr uint32_t kFirst = 2;  // of ours, after the game's two
 constexpr uint32_t kTabs = kFirst + uint32_t(std::size(kOurs));
 constexpr int kRows = 6;  // that fit on the page
 constexpr int kRowPitch = 24;
+constexpr uint32_t kSmallFont = 0x2C;  // of the canvas
 
 std::vector<app::panel::MenuRow> g_rows;  // of the open tab. One without a label is a section's heading
 int g_row = 0, g_first = 0;  // chosen, at the top
 int g_age = 0;               // pictures since the rows were read
+bool g_headings = false;     // of the open tab
 
 // which of the four arrows below the page are lit
 void Arrows(X86Context& ctx, uint32_t menu, bool left, bool up, bool right, bool down) {
@@ -59,14 +62,19 @@ int Next(int from, int step) {
     return from;
 }
 
-void ShowRow() {  // with the heading above it
-    const int top = g_row > 0 && Heading(g_row - 1) ? g_row - 1 : g_row;
+// The page's first line is always a heading: that of the section, over the row that would stand there, if it is not one itself
+bool Covered(int row) { return row == g_first && !Heading(row) && !g_rows[size_t(row)].section.empty() && g_headings; }
+
+void ShowRow() {
+    const int top = g_row > 0 && g_headings ? g_row - 1 : g_row;
     g_first = std::clamp(g_first, std::max(g_row - kRows + 1, 0), top);
+    if (Covered(g_first) && g_first < top && Heading(g_first + 1)) ++g_first;  // no heading right above the next
 }
 
 void ReadRows(uint32_t tab) {
     const Tab& t = kOurs[tab - kFirst];
     g_rows.clear();
+    g_headings = t.headings;
     std::string section;
     for (app::panel::MenuRow& row : t.rows()) {
         if (t.headings && row.section != section) g_rows.push_back({section = row.section, "", ""});
@@ -88,6 +96,24 @@ void Move(X86Context& ctx, uint32_t menu, int step) {
     RowArrows(ctx, menu);
     Sound(ctx, menu, kMoveSound, 0);
 }
+
+// A key that stays down: how many more times it counts by now. Slowly at first, then faster, as there are sixty rows
+using Clock = std::chrono::steady_clock;
+uint32_t g_held = 0;  // the key
+Clock::time_point g_held_since;
+int g_held_done = 0;
+void Hold(uint32_t key) { g_held = key, g_held_since = Clock::now(), g_held_done = 0; }
+int Repeats(uint32_t key) {
+    if (key != g_held) Hold(key);
+    const float t = std::chrono::duration<float>(Clock::now() - g_held_since).count();
+    const float due = 10 * std::clamp(t - 0.4f, 0.0f, 0.8f) + 20 * std::clamp(t - 1.2f, 0.0f, 1.0f) + 40 * std::max(t - 2.2f, 0.0f);
+    const int more = int(due) - g_held_done;
+    g_held_done = int(due);
+    return std::min(more, 4);
+}
+
+// a plain number or percentage: left and right go on while they are held
+bool Counts(const std::string& value) { return value.find_first_not_of("0123456789%") == std::string::npos; }
 
 void OpenTab(X86Context& ctx, uint32_t menu, uint32_t tab) {
     W32(menu + kTab, tab);
@@ -127,8 +153,13 @@ X86_FUNC(sub_00162BF0) {
     if (ours && in_page) {
         if (event == kPress || event == kRepeat) {
             taken = true;
-            if (key == kUp || key == kDown) Move(ctx, menu, key == kDown ? 1 : -1);
-            else if (event == kPress && (key == kLeft || key == kRight)) Change(ctx, menu, key == kRight ? 1 : -1);
+            if (event == kPress) Hold(key);
+            if (key >= kUp && key <= kRight) {
+                const bool rows = key == kUp || key == kDown;
+                int times = event == kPress ? 1 : Repeats(key);
+                if (event == kRepeat && !rows && (g_rows.empty() || !Counts(g_rows[size_t(g_row)].value))) times = 0;
+                for (; times > 0; --times) rows ? Move(ctx, menu, key == kDown ? 1 : -1) : Change(ctx, menu, key == kRight ? 1 : -1);
+            }
         } else if (key == kA || key == kStart) {
             taken = true;
             if (event == kRelease && key == kA) Change(ctx, menu, 1);
@@ -168,7 +199,7 @@ X86_FUNC(sub_001618E0) {
         // the game's names for its own two, in the console's language
         const uint32_t name = i < 2 ? This(ctx, 0x14D9C0, canvas, {i ? 0x283424u : 0x283430u}) : 0;
         auto text = [&] { return name ? name : GuestText(kOurs[i - int(kFirst)].name); };
-        const int middle = x + w * (2 * i + 1) / (2 * int(kTabs)), lit = std::min(140, w / int(kTabs) - 6);
+        const int middle = x + w * (2 * i + 1) / (2 * int(kTabs)), lit = std::min(140, w / int(kTabs) - 2);
         const int left = middle - TextWidth(ctx, canvas, text()) / 2;
         if (R32(menu + kTab) != uint32_t(i)) W32(canvas + kColor, R32(canvas + kDim));
         else if (on_tabs) Highlight(ctx, menu, canvas, middle - lit / 2, text_y, lit);
@@ -198,9 +229,10 @@ X86_FUNC(sub_00165DD5) {
     if (g_rows.empty() || ++g_age >= 30) ReadRows(tab);  // the F10 panel can change a setting too
     Frame(ctx, menu, canvas, x, y, w, h, in_page);
     W32(canvas + kFont, R32(canvas + kBigFont));
+    cursor::WheelRows(in_page ? 3 : 1);
     int row_y = y + (h - kRows * kRowPitch) / 2 + 3;
     for (int i = g_first; i < std::min(g_first + kRows, int(g_rows.size())); ++i, row_y += kRowPitch) {
-        if (Heading(i)) {
+        if (Heading(i) || Covered(i)) {
             W32(canvas + kColor, R32(canvas + kDark));
             Draw(ctx, canvas, x + 10, row_y, GuestText(g_rows[size_t(i)].section));
             continue;
@@ -208,8 +240,13 @@ X86_FUNC(sub_00165DD5) {
         const bool chosen = in_page && i == g_row;
         if (chosen) Highlight(ctx, menu, canvas, x + 5, row_y, w - 10);
         else W32(canvas + kColor, R32(canvas + kDim));
-        Draw(ctx, canvas, x + 20, row_y, GuestText(g_rows[size_t(i)].label));
         const std::string value = Short(g_rows[size_t(i)].value);
+        // too long for the line: the label in the small font, the same whether the row is chosen or not
+        const int room = w - 48 - TextWidth(ctx, canvas, GuestText("<" + value + ">"));
+        const bool small = TextWidth(ctx, canvas, GuestText(g_rows[size_t(i)].label)) > room;
+        if (small) W32(canvas + kFont, R32(canvas + kSmallFont));
+        Draw(ctx, canvas, x + 20, row_y, GuestText(g_rows[size_t(i)].label));
+        W32(canvas + kFont, R32(canvas + kBigFont));
         const uint32_t text = GuestText(chosen && !g_rows[size_t(i)].greyed ? "<" + value + ">" : value);
         Draw(ctx, canvas, x + w - 20 - TextWidth(ctx, canvas, text), row_y, text);
         // the value goes back by a click on its < and on by one anywhere else

@@ -31,8 +31,15 @@ Steps Then(Steps steps, uint32_t key);
 // click has to enter it first
 void AddList(uint32_t menu, int x, int top, int w, int pitch, int first, int count, uint32_t chosen_at, bool in_list);
 
+// a box over the page takes the place of all the page has added and adds yet
+void Box(std::vector<Area> areas);
+
+bool Over(int x, int y, int w, int h);          // the mouse is there, and was used after the controller
+void WheelRows(int rows);                       // that a notch goes through on this page, 1 unless it says so in each picture
+
 void PageDone(uint32_t menu);                   // the page has been drawn
 
+int TakeRows();                                 // of the wheel since the last call, up positive
 void Work(X86Context& ctx, uint32_t viewport);  // once a frame, in a menu
 void Forget();                                  // no menu
 

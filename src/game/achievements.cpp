@@ -30,7 +30,7 @@ using script::Ref;
 namespace {
 
 enhanced::Option g_on{"GAMEPLAY", "achievements", "ACHIEVEMENTS", true};
-enhanced::Option g_notices{"HUD", "achievement_notices", "ACHIEVEMENT NOTICES", true};
+enhanced::Option g_notices{"GAMEPLAY", "achievement_notices", "ACHIEVEMENT NOTICES", true};
 
 struct Achievement {
     const char *name, *text;
