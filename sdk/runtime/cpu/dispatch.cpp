@@ -241,10 +241,12 @@ uint32_t CallGuest(X86Context& ctx, uint32_t fn, const uint32_t* args, size_t co
 namespace kernel {
 std::vector<StackEntry> GuestStack(const X86Context& ctx, int words) {
     std::vector<StackEntry> out;
+    // read once: the thread may be running, and esp with it
+    const uint32_t esp = *const_cast<const volatile uint32_t*>(&ctx.esp);
     for (int i = 0; i < words; i++) {
         uint32_t offset = uint32_t(i) * 4;
-        if (!mem::IsCommitted(ctx.esp + offset)) break;
-        uint32_t v = R32(ctx.esp + offset);
+        if (!mem::IsCommitted(esp + offset) || !mem::IsCommitted(esp + offset + 3)) break;
+        uint32_t v = R32(esp + offset);
         if (dispatch::InCode(v)) out.push_back({offset, v});
     }
     return out;

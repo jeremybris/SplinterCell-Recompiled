@@ -71,9 +71,7 @@ void WriteState(const std::filesystem::path& dir) {
     std::error_code ec;
     std::filesystem::create_directories(dir, ec);
     if (std::FILE* out = _wfopen((dir / "threads.txt").c_str(), L"w")) {
-        for (const ThreadRef& t : Threads()) {
-            if (t->ctx) WriteThread(out, *t);
-        }
+        EachThread([&](const Thread& t) { WriteThread(out, t); });
         std::fclose(out);
     }
     WriteMemory(dir);

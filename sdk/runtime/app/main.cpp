@@ -153,11 +153,10 @@ void CatchCrashes() {
 void DumpThreads() {
     // still set from the last F3: the title presents nothing, so no frame will take its state
     if (gpu::g_capture.exchange(true)) kernel::WriteState(gpu::CaptureFolder("hang_"));
-    for (auto& t : kernel::Threads()) {
-        if (!t->ctx) continue;
-        LOGR("thread %X", t->id);
-        kernel::LogGuestStack(*t->ctx, 32);
-    }
+    kernel::EachThread([](kernel::Thread& t) {
+        LOGR("thread %X", t.id);
+        kernel::LogGuestStack(*t.ctx, 32);
+    });
 }
 
 #ifdef _WIN32
