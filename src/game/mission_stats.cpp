@@ -13,6 +13,7 @@
 #include <iterator>
 #include <vector>
 
+#include "core/host_file.h"
 #include "core/log.h"
 #include "kernel/kernel.h"
 #include "profile_file.h"

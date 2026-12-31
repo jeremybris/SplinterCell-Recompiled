@@ -12,6 +12,7 @@
 #include "app/app.h"
 #include "common/mouse.h"
 #include "controls.h"
+#include "core/host_file.h"
 #include "core/log.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"

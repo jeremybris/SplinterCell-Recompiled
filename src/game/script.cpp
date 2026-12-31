@@ -644,6 +644,11 @@ bool SetDefault(Ref cls, std::string_view path, const Value& v) {
 
 // ---- Calls
 
+const Value* Result::Find(const char* parameter) const {
+    const auto it = values_.find(Lower(parameter));
+    return it == values_.end() ? nullptr : &it->second;
+}
+
 Result CallFunction(Ref object, Ref function, std::initializer_list<Value> args) {
     constexpr uint32_t kFrame = 0x18, kFrameTable = 0x266DF8, kNativeFlag = 0x400, kScratch = 16;
     Result r;
@@ -670,7 +675,7 @@ Result CallFunction(Ref object, Ref function, std::initializer_list<Value> args)
         const bool given = arg != args.end() && arg->type != Value::Type::Skip;
         if (given && !Write(s, *arg)) LOGE("script: a parameter of %s is of another type", PathOf(function).c_str());
         if (arg != args.end()) ++arg;
-        if (!given) {
+        if (!given && !(R32(p + kFlags) & kOut)) {  // the engine's functions write what comes out where the parameter is
             code += '\x0B';
             continue;
         }
@@ -697,7 +702,7 @@ Result CallFunction(Ref object, Ref function, std::initializer_list<Value> args)
         const Kind kind = KindOf(p);
         Slot s{locals + R16(p + kOffset), p, kind == Kind::Bool ? R32(p + kInner) : 0, kind};
         if (kind == Kind::Bool && p == ret) s.mask = ~0u;
-        r.values_[p == ret ? "ReturnValue" : NameText(R32(p + kName))] = ValueOf(s);
+        r.values_[p == ret ? "returnvalue" : Lower(NameText(R32(p + kName)))] = ValueOf(s);
     }
     for (uint32_t p = R32(function + kConstructed); p; p = R32(p + kNextConstructed)) Virtual(ctx, p, 0x98, {locals + R16(p + kOffset)});
     ctx.esp = esp;

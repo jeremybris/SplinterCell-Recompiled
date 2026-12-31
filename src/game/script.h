@@ -132,14 +132,13 @@ public:
     T Get(T none = {}) const { return Out<T>("ReturnValue", none); }
     template <class T>
     T Out(const char* parameter, T none = {}) const {  // an out parameter
-        const auto it = values_.find(parameter);
-        if (it == values_.end()) return none;
-        Take(it->second, none);
+        if (const Value* v = Find(parameter)) Take(*v, none);
         return none;
     }
     bool ran = false;
 
 private:
+    const Value* Find(const char* parameter) const;
     friend Result CallFunction(Ref, Ref, std::initializer_list<Value>);
     static void Take(const Value& v, bool& to) { to = v.u != 0; }
     static void Take(const Value& v, int& to) { to = v.type == Value::Type::Float ? int(v.f[0]) : v.i; }
@@ -150,7 +149,7 @@ private:
     static void Take(const Value& v, Vector& to) { to = {v.f[0], v.f[1], v.f[2]}; }
     static void Take(const Value& v, Rotator& to) { to = {v.r[0], v.r[1], v.r[2]}; }
     static void Take(const Value& v, std::string& to) { to = v.s; }
-    std::map<std::string, Value> values_;
+    std::map<std::string, Value> values_;  // by name in lower case: the engine keeps the case a name was first met in
 };
 
 // Script functions, events and the engine's own ("native") functions alike, but not those that are iterators, as AllActors, or

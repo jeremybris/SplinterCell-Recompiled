@@ -11,6 +11,7 @@
 #include "achievements.h"
 #include "common/controls.h"
 #include "cursor.h"
+#include "core/host_file.h"
 #include "menu.h"
 #include "mission_stats.h"
 #include "profile_file.h"

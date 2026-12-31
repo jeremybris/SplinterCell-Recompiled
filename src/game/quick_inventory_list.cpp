@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "common/enhanced.h"
+#include "core/host_file.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
 #include "script.h"
