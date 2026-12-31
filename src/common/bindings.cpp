@@ -232,6 +232,13 @@ void Load(const void* table) {
             g_keys[i][s] = KeyByName(name);
         }
     }
+    // the actions that came later must not take a key from one the player has put it on
+    for (int i = 0; i < kCount; ++i) {
+        if (kTable[i].target < kPreviousGadget || keys->contains(kTable[i].id)) continue;
+        for (int s = 0; s < 2; ++s)
+            for (int other = 0; other < kCount; ++other)
+                if (keys->contains(kTable[other].id) && (g_keys[other][0] == g_keys[i][s] || g_keys[other][1] == g_keys[i][s])) g_keys[i][s] = 0;
+    }
 }
 
 // what differs from the defaults
