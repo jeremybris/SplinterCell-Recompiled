@@ -21,7 +21,8 @@ void Page(script::Frame& f) {
     f.Original();
     const Ref info = Get<Ref>(script::Player(), "playerInfo"), canvas = f.Get<Ref>("Canvas");
     std::string name = Get<std::string>(info, "PlayerName");
-    if (const std::string end = "_Profile"; name.ends_with(end)) name.resize(name.size() - end.size());  // of the file, not of the player
+    // the name of its files; the game's own pages leave the ending out too
+    if (const std::string end = "_Profile"; name.size() > end.size() && name.ends_with(end)) name.resize(name.size() - end.size());
     if (!canvas || !info || name.empty()) return;
     X86Context& ctx = script::Context();
     script::Call(canvas, "SetOrigin", {0.0f, 0.0f});  // a page of the menu may have left its own
@@ -29,9 +30,11 @@ void Page(script::Frame& f) {
     constexpr uint32_t kSmallFont = 0x2C;
     constexpr int kY = 393;
     W32(canvas + kFont, R32(canvas + kSmallFont));
-    Virtual(ctx, canvas, kSetColor, {51, 51, 51, 255});
+    W32(canvas + kColor, R32(canvas + kDark));  // the colour of the menu's own text
+    // the game's field knows no more than Hard
+    const std::string how = profile_mode::Elite() ? "Elite" : Get<int>(info, "Difficulty") > 0 ? "Hard" : "Normal";
     Draw(ctx, canvas, 60, kY, GuestText("Profile: " + name));
-    Draw(ctx, canvas, 375, kY, GuestText(std::string("Difficulty: ") + (profile_mode::Elite() ? "Elite" : Get<int>(info, "Difficulty") > 0 ? "Hard" : "Normal")));
+    Draw(ctx, canvas, 375, kY, GuestText("Difficulty: " + how));
 }
 script::Hook g_main{"EGameMenuHUD.s_MainMenu.PostRender", Page};
 script::Hook g_info{"EGameMenuHUD.s_GameInfo.PostRender", Page};

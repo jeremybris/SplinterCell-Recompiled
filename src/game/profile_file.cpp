@@ -21,6 +21,7 @@ constexpr uint32_t kName = 0x288, kFolder = 0x384, kInfo = 0x764;
 
 fs::path g_stem;
 bool g_known = false;
+bool g_early = false;  // found by the name alone, before the player's information was there
 std::map<std::string, std::string> g_values;
 
 std::string String(uint32_t at) {
@@ -69,8 +70,11 @@ void Read() {
 }
 
 void Look() {
-    if (!g_known || g_stem.empty()) Use(0);  // the player's information comes a little later than the player
+    if (!g_known || g_early || g_stem.empty()) Use(0);  // the player's information comes a little later than the player
 }
+
+// From the main menu behind a level another profile can load its save of the same level: the program runs on then
+script::OnLevel g_level{[](bool) { Use(0); }};
 
 }  // namespace
 
@@ -80,7 +84,8 @@ void Use(uint32_t info) {
         info = player ? R32(player + kInfo) : 0;
     }
     fs::path stem = StemOf(info);
-    if (stem.empty() && g_stem.empty()) stem = Early();
+    if (!stem.empty()) g_early = false;
+    else if (g_stem.empty()) g_early = !(stem = Early()).empty();
     if (g_known && stem == g_stem) return;
     if (stem.empty() && g_known) return;
     g_known = true;

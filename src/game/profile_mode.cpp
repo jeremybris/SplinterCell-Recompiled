@@ -68,8 +68,12 @@ uint32_t Question() {
 }  // namespace
 
 namespace profile_mode {
-bool Elite() { return profile_file::Number("mode") & kElite; }
-bool Permadeath() { return profile_file::Number("mode") & kPermadeath; }
+static int Mode() {  // a damaged file makes no profile stricter
+    const int mode = profile_file::Number("mode");
+    return mode >= kStandard && mode <= kBoth ? mode : int(kStandard);
+}
+bool Elite() { return Mode() & kElite; }
+bool Permadeath() { return Mode() & kPermadeath; }
 }  // namespace profile_mode
 
 // 0x168CB5 (this = menu; key, event, seconds; ret 12) gets the page's keys

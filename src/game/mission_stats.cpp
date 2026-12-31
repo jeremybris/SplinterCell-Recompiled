@@ -535,6 +535,7 @@ void Complete() {
 }
 Hook g_end{"EPlayerController.EndMission", [](Frame& f) {
     const Ref player = f.self;
+    const bool complete = f.Get<bool>("bMissionComplete") && Get<int>(player, "EPawn.Health") > 0;  // see mission_end.cpp
     const int before = Get<int>(player, "iGameOverMsg");
     f.Original();
     const bool complete = f.Get<bool>("bMissionComplete");  // now: mission_end.cpp has its say on it

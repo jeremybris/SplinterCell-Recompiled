@@ -1,5 +1,6 @@
 // Our own variables of the game's objects: see Store in script.h. Beside each save <file>.ext holds the ones to keep:
-//   "SCX1", the save's size and hash; then for each: store's key, object's name, value, all with their length in 2 bytes.
+//   "SCX2", the save's size and hash, the hash of all that follows; then for each: store's key, object's name, value, all with their
+// length in 2 bytes.
 // It counts for that very save alone. An object of a loaded level is asked for by its name, which the save kept.
 #include <algorithm>
 #include <cstring>
@@ -29,7 +30,7 @@ struct Stores {
 
 namespace {
 
-constexpr char kMark[] = "SCX1";
+constexpr char kMark[] = "SCX2";
 constexpr const char* kNoObject = "-";
 
 std::optional<std::string> Contents(const fs::path& file) {
@@ -38,12 +39,15 @@ std::optional<std::string> Contents(const fs::path& file) {
     return std::string(std::istreambuf_iterator<char>(in), {});
 }
 
-std::string Head(const std::string& save) {
+uint64_t Hash(std::string_view s) {
     uint64_t hash = 0xCBF29CE484222325ull;
-    for (const char c : save) hash = (hash ^ uint8_t(c)) * 0x100000001B3ull;
-    const uint64_t size = save.size();
+    for (const char c : s) hash = (hash ^ uint8_t(c)) * 0x100000001B3ull;
+    return hash;
+}
+std::string Head(const std::string& save, std::string_view values) {
+    const uint64_t hash = Hash(save), size = save.size(), ours = Hash(values);
     std::string s(kMark, 4);
-    s.append(reinterpret_cast<const char*>(&size), 8).append(reinterpret_cast<const char*>(&hash), 8);
+    s.append(reinterpret_cast<const char*>(&size), 8).append(reinterpret_cast<const char*>(&hash), 8).append(reinterpret_cast<const char*>(&ours), 8);
     return s;
 }
 
@@ -142,7 +146,7 @@ void Saved(const fs::path& file) {
     }
     const auto save = Contents(file);
     if (!save) return;
-    const std::string all = Head(*save) + values;
+    const std::string all = Head(*save, values) + values;
     std::ofstream out(at, std::ios::binary);
     out.write(all.data(), std::streamsize(all.size()));
     out.close();
@@ -154,10 +158,11 @@ void Loading(const fs::path& file) {
     ClearStores();
     const auto ours = Contents(Beside(file)), save = ours ? Contents(file) : std::nullopt;
     if (!ours || !save) return;
-    const std::string head = Head(*save);
-    if (ours->compare(0, head.size(), head) != 0) return LOGW("script: the values beside this save are another save's");
-    if (!Stores::Spread(ours->substr(head.size()))) LOGE("script: the values beside this save are not whole");
-    else LOGI("script: %d bytes of our own come back with the save", int(ours->size() - head.size()));
+    constexpr size_t kHead = 4 + 8 + 8 + 8;
+    const std::string values = ours->size() > kHead ? ours->substr(kHead) : std::string();
+    if (ours->compare(0, kHead, Head(*save, values)) != 0) return LOGW("script: the values beside this save are damaged or another save's");
+    if (!Stores::Spread(values)) LOGE("script: the values beside this save are not whole");
+    else LOGI("script: %d bytes of our own come back with the save", int(values.size()));
 }
 
 }  // namespace engine

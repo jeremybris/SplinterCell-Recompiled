@@ -13,6 +13,7 @@
 #include "profile_file.h"
 #include "profile_mode.h"
 #include "script.h"
+#include "unreal.h"
 
 using namespace kernel;
 using namespace menu_ui;
@@ -34,9 +35,11 @@ void Empty(uint32_t string) {  // one of the engine's: with no length its text d
 }
 
 void StartOver() {
-    if (g_over || !profile_mode::Permadeath()) return;
+    if (g_over) return;
     const Ref player = script::Player();
     const uint32_t info = player ? R32(player + kInfo) : 0, menu = player ? Get<Ref>(player, "myHUD.GameMenuHUD") : 0;
+    if (info) profile_file::Use(info);  // the rules of this very profile
+    if (!profile_mode::Permadeath()) return;
     if (!info || !menu || profile_file::Stem().empty() || !R32(info + kDone)) return;  // none of it before the profile has been read
     g_over = true;
     profile_file::Set("failed", 1);
@@ -99,7 +102,7 @@ script::Tick g_tick{[](const script::Moment& m) {
         return;
     }
     const Ref menu = Get<Ref>(player, "myHUD.GameMenuHUD");
-    if (!menu) return;
+    if (!menu || unreal::StateOf(Get<Ref>(player, "myHUD")) == "s_MainMenu") return;  // he is there
     LOGR("permadeath: this mission is not open to the profile");
     const uint32_t level = R32(menu + 0x5C);
     W32(level + 0x530, R32(level + 0x530) | 1);

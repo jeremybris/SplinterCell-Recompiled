@@ -111,7 +111,8 @@ script::OnLevel g_loaded{[](bool from_save) {
     if (!from_save) return;
     const Ref in_use = Get<Ref>(script::Player(), "Interaction");
     for (const Ref o : script::Actors("EDoorInteraction"))
-        if (KindOf(o) != kDoor && o != in_use) script::Call(o, "Destroy");
+        // or by the door's own, if what we keep beside the save is lost
+        if (const Ref main = Get<Ref>(o, "Owner.Interaction"); (KindOf(o) != kDoor || (main && main != o)) && o != in_use) script::Call(o, "Destroy");
 }};
 
 std::string Text(Ref o, const char* section, const std::string& key) {

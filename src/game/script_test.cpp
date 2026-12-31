@@ -6,8 +6,10 @@
 //   spawn <class> [units ahead]        before Sam; it is then Last
 //   go <class> [number] [ahead] [side] puts Sam beside an actor of the level, looking at it
 //   list <class>                       the actors of a class
+//   console <line>                     a command of the engine's, as TRAVEL MAPNAME=1_2_1DefenseMinistry
 //   save                               as at a checkpoint of the training: the latest checkpoint
-// An object is Player, Sam, Level, Last, a class, its first actor, or the name of an actor, and may go on: Player.ActiveGun. Values: 5, 0.5, true, n:Name,
+// @1_1_0 before it: only in maps that begin so; @2: only in the second level that this run of the game begins.
+// An object is Player, Sam, Level, Last, a class, its first actor (EPawn#2: the third), or the name of an actor, and may go on: Player.ActiveGun. Values: 5, 0.5, true, n:Name,
 // v:1,2,3 for a vector, r:0,16384,0 for a rotator, o:Player.EPawn for an object, - for one left out, else text.
 //
 // SC_SCRIPT_TEST=1 tries the parts of script.h against the game 2 seconds into a level, and says OK or FAILED for each.
@@ -16,6 +18,7 @@
 #include <cstdlib>
 #include <sstream>
 
+#include "common/controls.h"
 #include "core/log.h"
 #include "kernel/kernel.h"
 #include "script.h"
@@ -40,7 +43,9 @@ Ref Root(std::string& path) {
     if (unreal::Same(first, "Sam")) return PlayerPawn();
     if (unreal::Same(first, "Level")) return Level();
     if (unreal::Same(first, "Last")) return g_last;
-    if (const std::vector<Ref> all = Actors(first.c_str()); !all.empty()) return all[0];
+    const size_t sign = first.find('#'), n = sign == std::string::npos ? 0 : size_t(std::atoi(first.c_str() + sign + 1));  // EPawn#2: the third
+    const std::vector<Ref> all = Actors(first.substr(0, sign).c_str());
+    if (n < all.size()) return all[n];
     for (const Ref a : Actors("Actor"))
         if (unreal::Same(unreal::NameOf(a), first.c_str())) return a;
     return 0;
@@ -89,7 +94,18 @@ std::string Show(const Slot& s) {
 void Do(const std::string& what) {
     std::istringstream in(what);
     std::string verb, a, b, c;
-    in >> verb >> a >> b >> c;
+    in >> verb;
+    if (verb.starts_with('@')) {
+        const bool number = verb.find_first_not_of("0123456789", 1) == std::string::npos;
+        if (number ? controls::LevelsBegun() != std::atoi(verb.c_str() + 1) : MapName().compare(0, verb.size() - 1, verb, 1) != 0) return;
+        in >> verb;
+    }
+    if (verb == "console") {
+        std::getline(in >> std::ws, a);
+        Call(Player(), "ConsoleCommand", {a});
+        return LOGR("script test: console %s", a.c_str());
+    }
+    in >> a >> b >> c;
     const std::string whole = a;
     std::string answer = "?";
     if (verb == "get" || verb == "set") {
@@ -164,6 +180,9 @@ Tick g_tick{[](const Moment& m) {
     static std::vector<Step> plan = Plan();
     static size_t next = 0;
     static float now = 0;
+    static int level = 0;
+    static const bool by_level = std::any_of(plan.begin(), plan.end(), [](const Step& s) { return s.what[0] == '@' && std::isdigit(uint8_t(s.what[1])); });
+    if (by_level && std::exchange(level, controls::LevelsBegun()) != controls::LevelsBegun()) next = 0, now = 0;
     if (next >= plan.size()) return;
     now += m.real;
     while (next < plan.size() && now >= plan[next].at) Do(plan[next++].what);

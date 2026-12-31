@@ -21,6 +21,7 @@ enum class View {
 void SetView(View view, bool esc_resumes, bool interacts);
 View CurrentView();
 void LevelBegan();  // for scripted input
+int LevelsBegun();
 
 // Game thread. Notches of the wheel for a list or a menu since the last call, up positive
 int TakeWheel();
