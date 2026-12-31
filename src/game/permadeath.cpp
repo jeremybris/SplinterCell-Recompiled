@@ -37,7 +37,7 @@ void StartOver() {
     if (g_over || !profile_mode::Permadeath()) return;
     const Ref player = script::Player();
     const uint32_t info = player ? R32(player + kInfo) : 0, menu = player ? Get<Ref>(player, "myHUD.GameMenuHUD") : 0;
-    if (!info || !menu || profile_file::Stem().empty()) return;
+    if (!info || !menu || profile_file::Stem().empty() || !R32(info + kDone)) return;  // none of it before the profile has been read
     g_over = true;
     profile_file::Set("failed", 1);
     profile_file::Set("run", "");
@@ -77,10 +77,7 @@ script::Hook g_end{"EPlayerController.EndMission", [](script::Frame& f) {
     f.Original();
     if (!complete && Counts() && !stats::Now().complete) StartOver();
 }};
-script::OnLevel g_level{[](bool) {
-    g_over = false;
-    if (profile_file::Number("failed")) StartOver();
-}};
+script::OnLevel g_level{[](bool) { g_over = false; }};
 
 // A mission can be begun again from the page of a failed one, and its save may still be somewhere; the profile that lost its
 // progress has only the training. Out of any other mission, then, as EXIT on the pause menu does it (0x15F1D3)
@@ -88,12 +85,19 @@ script::Tick g_tick{[](const script::Moment& m) {
     static float seconds = 0;
     const Ref player = script::Player();
     const uint32_t info = player ? R32(player + kInfo) : 0;
-    if (g_over || !info || !Counts() || R32(info + kDone) != 1 || !profile_mode::Permadeath()) {
+    const bool unfinished = !g_over && profile_file::Number("failed") != 0;
+    if (g_over || !info || !Counts() || !(unfinished || R32(info + kDone) == 1) || !profile_mode::Permadeath()) {
         seconds = 0;
         return;
     }
     if ((seconds += m.seconds) < 1) return;
     seconds = 0;
+    if (unfinished) {
+        StartOver();
+        g_over = false;
+        seconds = 1;  // and out of the mission with the next frame, before Elite makes its save
+        return;
+    }
     const Ref menu = Get<Ref>(player, "myHUD.GameMenuHUD");
     if (!menu) return;
     LOGR("permadeath: this mission is not open to the profile");
