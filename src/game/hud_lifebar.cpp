@@ -6,6 +6,7 @@
 #include "common/enhanced.h"
 #include "hud_draw.h"
 #include "hud_shown.h"
+#include "hud_side.h"
 #include "script.h"
 
 using script::Get;
@@ -73,6 +74,7 @@ script::Hook g_bar{"EchelonMainHUD.DrawLifeBar", [](script::Frame& f) {
     hud::Paint p(f.Get<Ref>("Canvas"));
     hud::life_drawn = true;
     if (!hud::Shown(hud::Part::LifeBar)) return;
+    const hud::At at(hud::Side::Right);
     g_lying.On() ? Lying(p) : Standing(p);
 }};
 

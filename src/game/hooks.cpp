@@ -14,6 +14,7 @@
 #include "controls.h"
 #include "core/host_file.h"
 #include "core/log.h"
+#include "hud_side.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
 #include "xdk/hle.h"
@@ -194,10 +195,12 @@ static bool WideFrame() {  // any thread: menus and movies keep the shape they a
     const int64_t at = g_view_at;
     return app::Widescreen() && at >= 0 && kernel::GuestNs() - at < kLinger;
 }
+bool ScWideFrame() { return WideFrame(); }
 float ScFrameAspect() { return WideFrame() ? 16.0f / 9.0f : 4.0f / 3.0f; }
 
 static void Widen(uint8_t* base, uint32_t matrix) {
     g_view_at = kernel::GuestNs();
+    hud::side = hud::Side::Middle;  // a script may have broken off while it drew the last one's HUD
     if (!app::Widescreen()) return;
     float x;
     std::memcpy(&x, base + matrix, 4);
@@ -222,10 +225,11 @@ X86_FUNC(sub_000AE3A0) {  // called for scene views alone
 }
 
 // The HUD, the pause menu and all text: FCanvasUtil::DrawTile 0xB9310 (this = the batch, its canvas's width at +0x18; X1, Y1,
-// X2, Y2 in pixels, U1, V1, U2, V2 in texels, Z, material, colour; ret 44). Over a wide view each tile is squeezed towards
-// the middle, which the wider picture undoes. One as wide as the screen, a fade, a goggles' picture or the band that slides
-// away after a mission, is left alone and still covers it all. One that starts at an edge of the screen, a piece of a scope's mask or of a menu's black border, is carried on to the edge
-// with a column of its picture from there.
+// X2, Y2 in pixels, U1, V1, U2, V2 in texels, Z, material, colour; ret 44). Over a wide view each tile is squeezed towards the
+// middle, or towards the side its part of the HUD belongs to (hud_side.cpp), and the wider picture gives it its shape back. One as
+// wide as the screen, a fade, a goggles' picture or the band that slides away after a mission, is left alone and still covers it
+// all. One in the middle that starts at an edge of the screen, a piece of a scope's mask or of a menu's black border, is carried on
+// to the edge with a column of its picture from there.
 X86_EXTERN_FUNC(__imp__sub_000B9310);
 X86_FUNC(sub_000B9310) {
     constexpr int kArgs = 11, kX1 = 0, kX2 = 2, kU1 = 4, kU2 = 6;
@@ -240,12 +244,14 @@ X86_FUNC(sub_000B9310) {
         __imp__sub_000B9310(ctx, base);
         return;
     }
-    auto squeezed = [](float x) { return kWidth / 2 + (x - kWidth / 2) / kWiden; };
+    const hud::Side side = hud::side;
+    const float still = side == hud::Side::Left ? 0 : side == hud::Side::Right ? kWidth : kWidth / 2;
+    auto squeezed = [still](float x) { return still + (x - still) / kWiden; };
     tile[kX1] = squeezed(x1);
     tile[kX2] = squeezed(x2);
     // the frames of the HUD's boxes, 8 across at most, meet the edge too when the player's screen position puts them there
     constexpr float kFrame = 12.0f;
-    const bool wide = x2 - x1 > kFrame;
+    const bool wide = side == hud::Side::Middle && x2 - x1 > kFrame;
     const bool left = wide && std::fabs(x1) <= kEdge, right = wide && std::fabs(x2 - kWidth) <= kEdge;
     float strip[kArgs];
     if (left || right) {

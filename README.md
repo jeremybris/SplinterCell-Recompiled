@@ -34,7 +34,7 @@ The release zip carries a `recomplauncher.json`, so [RecompLauncher](https://rec
 - **Graphics** - DirectX 12, DirectX 11 or Vulkan, MSAA, anisotropic filtering.
 - **Shadows, ambient occlusion, shader model** - Shadow resolution up to 8192 x 4096, shadow distance, soft shadow edges, SSAO or GTAO, and shader model 3.0. See the table below.
 - **Field of view** - 45 to 140 degrees, 75 as on the Xbox. Scopes, cameras, the optic cable and cutscenes keep the game's own view.
-- **Widescreen** - A wider view in levels when the resolution is wide. The HUD, the pause menu and the rifle scope keep their shape, in the middle 4:3 part of the picture. The main menu and movies stay 4:3.
+- **Widescreen** - A wider view in levels when the resolution is wide. The HUD stands in the corners of the wide picture and keeps its shape. Crosshairs, the rifle scope and the pause menu stay in the middle. The picture is 16:9 at most: on a wider screen the corners are those of the picture, between black bars. The main menu and movies stay 4:3.
 - **PC controls** - Keyboard and mouse beside a controller, always on: mouse look, keys you can change, walking speed on the wheel, a mouse pointer in the menus, and prompts that name the key or the button, whichever you used last.
 - **Skip Intro Videos** - On by default.
 - **Skip Mission Videos** - HOLD A (default): hold A for a second to skip a mission video, a short press does nothing. PRESS A: a short press skips it, as on the Xbox. START skips it either way.

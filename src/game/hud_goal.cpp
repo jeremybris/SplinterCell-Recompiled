@@ -4,13 +4,14 @@
 //   first time as well;
 // - it says the code of the keypad Sam stands at, if he has read it in one of his notes;
 // - it names the item taken in hand, for 3 seconds;
-// - beside it, the number of alarms.
+// - beside it, or in the other corner of a widescreen picture, the number of alarms.
 #include <algorithm>
 #include <string>
 
 #include "common/enhanced.h"
 #include "hud_draw.h"
 #include "hud_shown.h"
+#include "hud_side.h"
 #include "script.h"
 
 using script::Get;
@@ -101,8 +102,13 @@ void DrawAlarms(Ref canvas, int slide) {
     const bool one = g_one_alarm[0];
     const int most = one ? 1 : kMost, count = one ? std::max(g_stage - (kMost - 1), 0) : std::min(g_stage, most);
     const int height = int(p.LineHeight() + 10), width = 50;
-    const int x = 640 - hud::OffsetX() - 96 - kBoxWidth - 5, y = 480 - hud::OffsetY() + 1 - 25 - 4;
-    const int alpha = g_showing ? hud::Clamp(slide * 255 / kHidden, 0, 255) : 255;  // it stands where the goal comes
+    const bool corner = ScWideFrame();  // the left one of a widescreen picture, clear of the goal
+    const hud::At at(corner ? hud::Side::Left : hud::Side::Right);
+    int x = corner ? hud::OffsetX() : 640 - hud::OffsetX() - 96 - kBoxWidth - 5;
+    // the countdown, above it, comes down to it with a HUD that the player moved further in
+    if (const Ref timer = corner && hud::OffsetY() > 39 ? Get<Ref>(script::Player(), "myHUD.TimerView") : 0) x += 16 + Get<int>(timer, "boxWidth") + 5;
+    const int y = 480 - hud::OffsetY() + 1 - 25 - 4;
+    const int alpha = g_showing && !corner ? hud::Clamp(slide * 255 / kHidden, 0, 255) : 255;  // in 4:3 it stands where the goal comes
     if (alpha <= 0) return;
     const float tile = float(alpha);
     p.Style(hud::kAlpha);
