@@ -20,6 +20,7 @@ enum class View {
 // esc_resumes: the pause menu is at its tabs, where the pad's B does nothing. interacts: there is something to act on
 void SetView(View view, bool esc_resumes, bool interacts);
 View CurrentView();
+void LevelBegan();  // for scripted input
 
 // Game thread. Notches of the wheel for a list or a menu since the last call, up positive
 int TakeWheel();

@@ -10,7 +10,8 @@
 //
 // Script: set SC_INPUT_SCRIPT to a text file of lines "<from seconds> <to seconds> <NAME>", times counted from the
 // first poll, or from SC_INPUT_T0 (Unix time in milliseconds) when that is set: so a
-// script carries on across a restart of the process. Names: UP DOWN LEFT RIGHT START BACK LTHUMB RTHUMB A B X Y BLACK WHITE LT RT LS_UP LS_DOWN LS_LEFT
+// script carries on across a restart of the process. With SC_INPUT_LEVEL=1 they count from the first frame of a level, as those
+// of SC_SCRIPT_DO do, and START and A are pressed until then, for the page before a mission. Names: UP DOWN LEFT RIGHT START BACK LTHUMB RTHUMB A B X Y BLACK WHITE LT RT LS_UP LS_DOWN LS_LEFT
 // LS_RIGHT RS_UP RS_DOWN RS_LEFT RS_RIGHT, and MOUSE:<x>:<y>, counts spread over the step. For the keyboard and mouse:
 // KEY:<name>, a key or button by its name in bindings.cpp with _ for a space (KEY:W, KEY:ESC, KEY:LMB); at the first of the
 // two times WHEEL:<notches>, up positive, CURSOR:<x>:<y>, pixels of the window, and CLICK.
@@ -71,6 +72,7 @@ void LoadScript() {
         auto since = system_clock::now().time_since_epoch() - milliseconds(std::atoll(t0));
         g_start -= duration_cast<steady_clock::duration>(since);
     }
+    if (std::getenv("SC_INPUT_LEVEL")) g_start = std::chrono::steady_clock::time_point::max();
     const char* path = std::getenv("SC_INPUT_SCRIPT");
     if (!path || !*path) return;
     FILE* f = std::fopen(path, "r");
@@ -180,6 +182,12 @@ int16_t Axis(int dir, int16_t current, float speed = 1.0f) { return dir ? int16_
 // ---- The script
 
 void RunScript(input::Pad& p) {
+    if (g_start == std::chrono::steady_clock::time_point::max()) {
+        const int64_t t = NowMs() % 2000;
+        if (t < 200) p.buttons |= kStart;
+        if (t >= 1000 && t < 1200) p.analog[kA] = 0xFF;
+        return;
+    }
     const double t = std::chrono::duration<double>(std::chrono::steady_clock::now() - g_start).count();
     p.connected = true;
     bool keys[256] = {};
@@ -458,6 +466,10 @@ void SetView(View view, bool esc_resumes, bool interacts) {
 View CurrentView() {
     constexpr int64_t kStale = 250;  // a movie or a load has begun when the game has not read the pads for this long
     return NowMs() - g_view_ms > kStale ? View::Menu : g_view.load();
+}
+
+void LevelBegan() {
+    if (g_start == std::chrono::steady_clock::time_point::max()) g_start = std::chrono::steady_clock::now();
 }
 
 int TakeWheel() { return std::exchange(g_list_wheel, 0); }

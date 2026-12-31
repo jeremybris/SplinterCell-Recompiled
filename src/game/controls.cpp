@@ -55,6 +55,8 @@ uint32_t NamePage(uint32_t player) {
     return unreal::Same(unreal::StateOf(menu), "s_KeyBoard") && !(R32(menu + 0x37C) & 1) ? menu : 0;
 }
 
+script::OnLevel g_level{[](bool) { controls::LevelBegan(); }};
+
 View Look(uint32_t player) {
     const uint32_t hud = unreal::Object(player, "myHUD");
     const std::string page = unreal::StateOf(hud);
