@@ -167,7 +167,7 @@ int g_cursor_x = 0, g_cursor_y = 0;
 
 // game thread
 int g_list_wheel = 0, g_keypad = -1;
-bool g_wheel_claimed = false;
+bool g_wheel_claimed = false, g_wheel_zooms = false;
 bool g_esc_resumes = false;
 std::string g_typed;
 struct Own {  // an action the game's side asks for
@@ -386,7 +386,7 @@ void Keyboard(input::Pad& p) {
             const bool wheel = vk == bindings::kWheelUp || vk == bindings::kWheelDown;
             if (wheel && (target == bindings::kFaster || target == bindings::kSlower)) {
                 // each notch counts, however fast they come
-                if ((view == View::Walk || view == View::Aim) && !g_wheel_claimed && (vk == bindings::kWheelUp) == (notches > 0))
+                if ((view == View::Walk || view == View::Aim) && !g_wheel_claimed && !g_wheel_zooms && (vk == bindings::kWheelUp) == (notches > 0))
                     g_speed = std::clamp(g_speed + (target == bindings::kFaster ? 1 : -1) * std::abs(notches), 0, int(std::size(kSpeeds)) - 1);
                 continue;
             }
@@ -477,6 +477,7 @@ int ClaimWheel(bool on) {
     if (on != std::exchange(g_wheel_claimed, on)) g_list_wheel = 0;
     return on ? std::exchange(g_list_wheel, 0) : 0;
 }
+void WheelZooms(bool on) { g_wheel_zooms = on; }
 int TakeKeypad() { return std::exchange(g_keypad, -1); }
 
 bool TakeAction(int target) {

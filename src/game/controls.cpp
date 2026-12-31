@@ -153,6 +153,7 @@ X86_EXTERN_FUNC(__imp__sub_00012440);
 X86_FUNC(sub_00012440) {
     const uint32_t viewport = ctx.ecx, player = R32(viewport + kPlayer);
     controls::SetView(Look(player), AtTabs(player), Interacts(player));
+    controls::WheelZooms(OneOf(unreal::StateOf(player), {"s_Targeting", "s_LaserMicTargeting"}));
     static std::string was;
     const std::string now = unreal::StateOf(player) + " / " + unreal::StateOf(unreal::Object(player, "myHUD"));
     if (now != was) LOGI("controls: player %s", (was = now).c_str());
