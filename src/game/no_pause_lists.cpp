@@ -12,7 +12,7 @@ namespace {
 
 using namespace gadgets;
 
-enhanced::Option g_pause{"GAMEPLAY", "lists_pause", "INTERACTIONS AND INVENTORY PAUSE", false};
+enhanced::Option g_pause{"GAMEPLAY", "lists_pause", "LISTS PAUSE THE GAME", false};
 
 enum Action { kPress = 1, kHold, kRelease, kAxis };
 

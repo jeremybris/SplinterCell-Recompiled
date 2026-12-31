@@ -158,7 +158,7 @@ X86_FUNC(sub_00012440) {
     if (now != was) LOGI("controls: player %s", (was = now).c_str());
     __imp__sub_00012440(ctx, base);
 
-    for (int n = controls::TakeWheel(); n; n += n > 0 ? -1 : 1) game_controls::Tap(ctx, viewport, n > 0 ? 0xD4 : 0xD6);  // D-pad up, down
+    for (int n = cursor::TakeRows(); n; n += n > 0 ? -1 : 1) game_controls::Tap(ctx, viewport, n > 0 ? 0xD4 : 0xD6);  // D-pad up, down
     if (const int button = controls::TakeKeypad(); button >= 0) PressKeypad(ctx, viewport, player, button);
     const View view = controls::CurrentView();
     app::g_menu_cursor = view == View::Menu || view == View::Typing;

@@ -6,7 +6,8 @@
 //   if (letterbox.On()) ...
 //
 // That is all: it is then in settings.toml, on the ENHANCED page of the F10 panel and on the tab ENHANCED of the game's own
-// Settings. Nothing is shared between features, so no two of them change the same line.
+// Settings. Its place in the section and what the console does, for ALL OPTIONS: ORIGINAL, are in the list in enhanced.cpp;
+// without a line there it comes last in its section and its default counts as the console's way.
 #pragma once
 #include <atomic>
 #include <initializer_list>
@@ -38,6 +39,7 @@ public:
     void Restore() { Set(standard_); }
     void Step(int by);    // to the next value and around, and saves
     std::string Text() const;
+    int Standard() const { return standard_; }
 
     const char *const section, *const key, *const label;
 
@@ -55,7 +57,7 @@ void Load(const void* table);  // GameInfo::load and save
 void Save(void* table);
 void AddTab();                 // from GameInfo::init
 
-// for the game's own Settings, in the page's order
+// for the game's own Settings, in the page's order: ALL OPTIONS without a section, then the options
 std::vector<app::panel::MenuRow> Rows();
 void StepRow(const std::string& label, int step);
 

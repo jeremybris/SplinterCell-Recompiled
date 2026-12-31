@@ -30,6 +30,7 @@ bool g_over = false;                  // a box has been drawn on it
 bool g_drawn = false;                 // a page has been drawn to its end
 
 int g_x = -1, g_y = -1;               // on the canvas, when last looked at
+int g_wheel_rows = 1;
 int g_click_x = 0, g_click_y = 0, g_tries = 0;
 
 // The canvas is always 4:3 in the middle of the frame, and the frame as large as fits in the window.
@@ -51,7 +52,8 @@ const Area* At(int x, int y) {
 void Do(X86Context& ctx, uint32_t viewport, const Steps& steps) {
     // the engine's numbers of the pad's buttons
     static constexpr std::pair<uint32_t, uint32_t> kPad[] = {{kUp, 0xD4}, {kDown, 0xD6}, {kLeft, 0xD7}, {kRight, 0xD5},
-                                                             {kA, 0xCA},  {0xA, 0xCB},   {0xB, 0xC8},   {kB, 0xC9},   {kStart, 0xD3}};
+                                                             {kA, 0xCA},  {0xA, 0xCB},   {0xB, 0xC8},   {kB, 0xC9},   {kStart, 0xD3},
+                                                             {kBack, 0xD0}};
     for (const Step& s : steps) {
         if (!s.key) W32(s.at, s.value);
         for (const auto& [key, pad] : kPad)
@@ -153,11 +155,15 @@ void PageDone(uint32_t menu) {
     g_drawn = true;
 }
 
-// a box over the page takes the place of all the page has added and adds yet
 void Box(std::vector<Area> areas) {
     g_adding = std::move(areas);
     g_over = g_drawn = true;
 }
+
+bool Over(int x, int y, int w, int h) { return controls::KeyboardLast() && g_x >= x && g_x < x + w && g_y >= y && g_y < y + h; }
+
+void WheelRows(int rows) { g_wheel_rows = rows; }
+int TakeRows() { return controls::TakeWheel() * std::exchange(g_wheel_rows, 1); }
 
 void Forget() {
     g_adding.clear();

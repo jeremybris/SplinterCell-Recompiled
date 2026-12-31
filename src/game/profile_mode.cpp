@@ -1,7 +1,7 @@
 // Elite difficulty and Permadeath as something a profile is made with, from Enhanced SC (MIT, (c) 2026 Joshhhuaaa):
 // EPCCreatePlayerArea.uc and EPCPlayerMenu.uc, which have two boxes to tick on the page for a new profile.
 //
-// Here the option RULES OF NEW PROFILES says which rules a profile gets that is made while it is so set; the page shows them, and
+// Here the option NEW PROFILES says which rules a profile gets that is made while it is so set; the page shows them, and
 // Permadeath asks before it makes one. They stand in the profile's own .esc, never in the game's file, and nothing gives them to a
 // profile that is there already. If the .esc is lost the profile is an ordinary one, on Hard if it was Elite.
 #include "profile_mode.h"
@@ -18,7 +18,7 @@ using namespace menu_ui;
 namespace {
 
 enum Rules { kStandard, kElite, kPermadeath, kBoth };
-enhanced::Option g_rules{"DIFFICULTY", "new_profile_rules", "RULES OF NEW PROFILES", {"STANDARD", "ELITE", "PERMADEATH", "ELITE AND PERMADEATH"}, kStandard};
+enhanced::Option g_rules{"DIFFICULTY", "new_profile_rules", "NEW PROFILES", {"STANDARD", "ELITE", "PERMADEATH", "ELITE, PERMADEATH"}, kStandard};
 
 // the page of a profile, of a menu
 constexpr uint32_t kController = 0x294;

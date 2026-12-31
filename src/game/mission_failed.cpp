@@ -15,6 +15,7 @@
 #include "common/controls.h"
 #include "common/enhanced.h"
 #include "core/log.h"
+#include "cursor.h"
 #include "menu.h"
 #include "script.h"
 
@@ -223,10 +224,12 @@ script::Hook g_draw{"EGameMenuHUD.s_MissionFailed.PostRender", [](script::Frame&
     if (!alpha || !canvas) return;
 
     const bool keys = controls::KeyboardLast();
+    // the menus' keys are fixed (common/pad_input.cpp), whatever the player's own keys for the play are
     const std::array<std::array<const char*, 3>, 4> lines = {{{"A", "ENTER", "LOAD THE LAST SAVE"},
                                                               {"Y", "R", "LOAD A GAME"},
                                                               {"X", "Q", "RESTART THE MISSION"},
                                                               {"B", "ESC", "QUIT TO THE MAIN MENU"}}};
+    constexpr uint32_t kKeys[] = {kA, kY, kX, kB};
     const size_t from = g_save.file.empty() ? 1 : 0;
     constexpr int kTop = 390, kPitch = 16, kMiddle = 320;
     // a black field: 0x14D890 (this = canvas; x, y, width, height, color, alpha, a set of textures; ret 28)
@@ -241,9 +244,14 @@ script::Hook g_draw{"EGameMenuHUD.s_MissionFailed.PostRender", [](script::Frame&
     int y = kTop;
     for (size_t i = from; i < lines.size(); ++i, y += kPitch) {
         const uint32_t text = GuestText(std::string(lines[i][keys ? 1 : 0]) + ": " + lines[i][2]);
-        Virtual(ctx, canvas, kSetColor, {0xFF, 0xFF, 0xFF, uint32_t(alpha)});
-        Draw(ctx, canvas, kMiddle - TextWidth(ctx, canvas, text) / 2, y, text);
+        const int w = TextWidth(ctx, canvas, text), x = kMiddle - w / 2;
+        const bool lit = Ready() && g_ask == Ask::Nothing && cursor::Over(x - 8, y, w + 16, kPitch);
+        const uint32_t grey = lit || !cursor::Over(0, 0, 640, 480) ? 0xFF : 0x58;  // full from 0x80 on
+        Virtual(ctx, canvas, kSetColor, {grey, grey, grey, uint32_t(alpha)});
+        Draw(ctx, canvas, x, y, text);
+        if (Ready()) cursor::Add({x - 8, y, w + 16, kPitch, {}, {{kKeys[i]}}});
     }
+    cursor::PageDone(menu);
     if (g_ask == Ask::Nothing) return;
     dark(0, 480, 150);
     // the game's YES / NO box; see quit_button.cpp

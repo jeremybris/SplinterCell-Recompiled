@@ -9,6 +9,8 @@
 #include <string>
 
 #include "achievements.h"
+#include "common/controls.h"
+#include "cursor.h"
 #include "menu.h"
 #include "mission_stats.h"
 #include "profile_file.h"
@@ -38,7 +40,8 @@ struct Colour {
 };
 constexpr Colour kTitle{150, 158, 124}, kText{180, 180, 180}, kSection{110, 122, 88}, kBad{255, 50, 50};
 
-void SetColour(X86Context& ctx, uint32_t canvas, Colour c) { Virtual(ctx, canvas, kSetColor, {c.r, c.g, c.b, 0xFF}); }
+// the canvas draws text twice as bright as its colour says
+void SetColour(X86Context& ctx, uint32_t canvas, Colour c) { Virtual(ctx, canvas, kSetColor, {c.r / 2, c.g / 2, c.b / 2, 0xFF}); }
 
 void Fill(X86Context& ctx, uint32_t menu, uint32_t canvas, int x, int y, int w, int h, uint32_t alpha) {
     static const uint32_t black = [] {
@@ -51,6 +54,8 @@ void Fill(X86Context& ctx, uint32_t menu, uint32_t canvas, int x, int y, int w, 
     This(ctx, 0x14D890, canvas, {uint32_t(x), uint32_t(y), uint32_t(w), uint32_t(h), black, alpha, R32(menu + kTextures)});
     W32(canvas + kStyle, style);
 }
+
+const char* Button(const char* pad, const char* key) { return controls::KeyboardLast() ? key : pad; }
 
 std::string Time(int seconds) {
     char s[32];
@@ -79,12 +84,12 @@ void Achievements(X86Context& ctx, uint32_t menu, uint32_t canvas, int page) {
     };
     middle(kY + 10, achievements::Title("ACHIEVEMENTS " + std::to_string(page + 1) + "/" + std::to_string(achievements::Pages())), kTitle);
     achievements::DrawPage(ctx, canvas, 320 - kWide / 2 + 16, kY + kBar + 4, kWide - 32, page);
-    middle(kY + kH - 10 - TextHeight(ctx, canvas), "LEFT / RIGHT: Page    B: Back", kText);
+    middle(kY + kH - 10 - TextHeight(ctx, canvas), std::string("LEFT / RIGHT: Page    ") + Button("B", "ESC") + ": Back", kText);
     W32(canvas + kFont, font);
     W32(canvas + kColor, colour);
 }
 
-void Page(X86Context& ctx, uint32_t menu, uint32_t canvas, const char* hint) {
+void Page(X86Context& ctx, uint32_t menu, uint32_t canvas, const std::string& hint) {
     const stats::Record& r = stats::Now();
     const auto& c = r.count;
     const bool ghost = stats::mode.Value() == 1;
@@ -199,7 +204,7 @@ script::Hook g_draw{"EGameMenuHUD.s_MissionComplete.PostRender", [](script::Fram
     if (g_last) Fill(ctx, f.self, canvas, 0, 0, 640, 480, 255);
     else f.Original();
     if (!g_ending || !canvas) return;
-    Page(ctx, f.self, canvas, "A: Continue");
+    Page(ctx, f.self, canvas, std::string(Button("A", "ENTER")) + ": Continue");
 }};
 script::Hook g_keys{"EGameMenuHUD.s_MissionComplete.KeyEvent", [](script::Frame& f) {
     if (!g_ending) return f.Original();
@@ -220,7 +225,7 @@ script::Hook g_keys{"EGameMenuHUD.s_MissionComplete.KeyEvent", [](script::Frame&
 // ---- The pause menu
 
 int g_page = 0;
-const char* Hint() { return stats::mode.On() ? "BACK: Statistics" : "BACK: Achievements"; }
+std::string Hint() { return std::string(Button("BACK", "F1")) + (stats::mode.On() ? ": Statistics" : ": Achievements"); }
 int Pages() { return (stats::mode.On() ? 1 : 0) + (achievements::On() ? achievements::Pages() : 0); }  // the statistics come first
 
 uint32_t MenuOf(uint32_t hud) { return Get<Ref>(hud, "GameMenuHUD"); }
@@ -245,7 +250,10 @@ script::Hook g_pause_draw{"EchelonMainHUD.s_GameMenu.PostRender", [](script::Fra
     if (g_open) {
         g_page = std::min(g_page, Pages() - 1);
         const int first = stats::mode.On() ? 1 : 0;
-        if (g_page < first) return Page(ctx, menu, canvas, Pages() > 1 ? "LEFT / RIGHT: Achievements    B: Back" : "B: Back");
+        // a click at the left or right turns the page, one on the line below them closes it
+        if (Pages() > 1) cursor::Box({{0, 0, 320, 440, {}, {{kLeft}}}, {320, 0, 320, 440, {}, {{kRight}}}, {0, 440, 640, 40, {}, {{kB}}}});
+        else cursor::Box({{0, 0, 640, 480, {}, {{kB}}}});
+        if (g_page < first) return Page(ctx, menu, canvas, (Pages() > 1 ? "LEFT / RIGHT: Achievements    " : "") + std::string(Button("B", "ESC")) + ": Back");
         return Achievements(ctx, menu, canvas, g_page - first);
     }
     if (!Free(menu)) return;
@@ -253,7 +261,9 @@ script::Hook g_pause_draw{"EchelonMainHUD.s_GameMenu.PostRender", [](script::Fra
     if (const Ref small = Get<Ref>(canvas, "ETextFont")) W32(canvas + kFont, small);
     SetColour(ctx, canvas, kTitle);
     const uint32_t text = GuestText(Hint());
-    Draw(ctx, canvas, 600 - TextWidth(ctx, canvas, text), 20, GuestText(Hint()));
+    const int w = TextWidth(ctx, canvas, text);
+    Draw(ctx, canvas, 600 - w, 20, text);
+    cursor::Add({600 - w - 6, 14, w + 12, 26, {}, {{kBack}}, false, true});
     W32(canvas + kFont, font);
     W32(canvas + kColor, colour);
 }};

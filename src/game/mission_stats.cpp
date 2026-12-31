@@ -26,7 +26,7 @@ using script::Ref;
 
 namespace stats {
 
-enhanced::Option mode{"HUD", "mission_statistics", "MISSION STATISTICS", {"OFF", "GHOST RATING", "STEALTH RATING"}, 1};
+enhanced::Option mode{"GAMEPLAY", "mission_statistics", "MISSION STATISTICS", {"OFF", "GHOST RATING", "STEALTH RATING"}, 1};
 
 namespace {
 

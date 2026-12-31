@@ -10,7 +10,7 @@
 
 namespace {
 
-enhanced::Option g_drops{"CONTROLS", "crouch_drops", "CROUCH DROPS, JUMP RAISES LEGS", true};
+enhanced::Option g_drops{"CONTROLS", "crouch_drops", "DROP WITH THE CROUCH BUTTON", true};
 
 struct Hanging {
     const char* move;
