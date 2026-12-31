@@ -892,10 +892,1177 @@
       }
     },
     {
+      "id": "door_box_gadgets",
+      "label": "Picks and cable in the door box",
+      "group": "Enhanced",
+      "help": "The lock pick, the disposable pick and the optic cable are entries of a door's own list.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "door_box_gadgets": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "door_box_gadgets": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "door_box_gadgets": "true"
+      }
+    },
+    {
+      "id": "random_locks",
+      "label": "Random lock combinations",
+      "group": "Enhanced",
+      "help": "A lock has another combination each time.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "random_locks": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "random_locks": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "random_locks": "true"
+      }
+    },
+    {
+      "id": "lists_pause",
+      "label": "Lists pause the game",
+      "group": "Enhanced",
+      "help": "On as on the console: the list of interactions and the quick inventory stop the game.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "lists_pause": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "lists_pause": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "lists_pause": "false"
+      }
+    },
+    {
+      "id": "near_misses",
+      "label": "Guards notice near misses",
+      "group": "Enhanced",
+      "help": "A shot that just misses a guard's head is noticed.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "near_misses": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "near_misses": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "near_misses": "true"
+      }
+    },
+    {
+      "id": "later_briefings",
+      "label": "Briefing after the first talk",
+      "group": "Enhanced",
+      "help": "In 2_2_1 and 4_1_1 Lambert waits with his briefing until Sam has talked to his contact.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "later_briefings": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "later_briefings": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "later_briefings": "true"
+      }
+    },
+    {
+      "id": "mission_statistics",
+      "label": "Mission statistics",
+      "group": "Enhanced",
+      "help": "Counts and a rating at the end of a mission. BACK (F1) on the pause menu shows them too.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "mission_statistics": "0"
+          }
+        },
+        {
+          "label": "Ghost rating",
+          "set": {
+            "mission_statistics": "1"
+          }
+        },
+        {
+          "label": "Stealth rating",
+          "set": {
+            "mission_statistics": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "mission_statistics": "1"
+      }
+    },
+    {
+      "id": "achievements",
+      "label": "Achievements",
+      "group": "Enhanced",
+      "help": "57 achievements, kept beside the profile.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "achievements": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "achievements": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "achievements": "true"
+      }
+    },
+    {
+      "id": "achievement_notices",
+      "label": "Achievement notices",
+      "group": "Enhanced",
+      "help": "A notice in play when one is reached.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "achievement_notices": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "achievement_notices": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "achievement_notices": "true"
+      }
+    },
+    {
+      "id": "unlock_levels",
+      "label": "Unlock levels",
+      "group": "Enhanced",
+      "help": "More entries on the LEVELS page. Not for Elite or Permadeath profiles.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "unlock_levels": "0"
+          }
+        },
+        {
+          "label": "All missions",
+          "set": {
+            "unlock_levels": "1"
+          }
+        },
+        {
+          "label": "All levels",
+          "set": {
+            "unlock_levels": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "unlock_levels": "0"
+      }
+    },
+    {
+      "id": "new_profile_rules",
+      "label": "Rules of new profiles",
+      "group": "Enhanced",
+      "help": "Fixed when a profile is made. Elite: 100 health, almost no ammunition, one alarm less, only the start of each level is saved. Permadeath: a failed mission starts the profile's progress over.",
+      "choices": [
+        {
+          "label": "Standard",
+          "set": {
+            "new_profile_rules": "0"
+          }
+        },
+        {
+          "label": "Elite",
+          "set": {
+            "new_profile_rules": "1"
+          }
+        },
+        {
+          "label": "Permadeath",
+          "set": {
+            "new_profile_rules": "2"
+          }
+        },
+        {
+          "label": "Elite, Permadeath",
+          "set": {
+            "new_profile_rules": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "new_profile_rules": "0"
+      }
+    },
+    {
+      "id": "burst_fire",
+      "label": "SC-20K burst fire",
+      "group": "Enhanced",
+      "help": "A third rate of fire: single, burst, automatic.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "burst_fire": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "burst_fire": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "burst_fire": "true"
+      }
+    },
+    {
+      "id": "scope_zoom_levels",
+      "label": "SC-20K zoom levels",
+      "group": "Enhanced",
+      "help": "Three levels: D-pad up / down or the mouse wheel.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "scope_zoom_levels": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "scope_zoom_levels": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "scope_zoom_levels": "true"
+      }
+    },
+    {
+      "id": "ps2_pistol_accuracy",
+      "label": "PS2 pistol accuracy",
+      "group": "Enhanced",
+      "help": "The pistol's accuracy of the PlayStation 2 version.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "ps2_pistol_accuracy": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "ps2_pistol_accuracy": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "ps2_pistol_accuracy": "false"
+      }
+    },
+    {
+      "id": "shell_cases",
+      "label": "Shell cases kept",
+      "group": "Enhanced",
+      "help": "How many shell cases stay on the ground. For 3 seconds as on the console.",
+      "choices": [
+        {
+          "label": "For 3 seconds",
+          "set": {
+            "shell_cases": "0"
+          }
+        },
+        {
+          "label": "50",
+          "set": {
+            "shell_cases": "1"
+          }
+        },
+        {
+          "label": "100",
+          "set": {
+            "shell_cases": "2"
+          }
+        },
+        {
+          "label": "250",
+          "set": {
+            "shell_cases": "3"
+          }
+        },
+        {
+          "label": "500",
+          "set": {
+            "shell_cases": "4"
+          }
+        }
+      ],
+      "defaults": {
+        "shell_cases": "4"
+      }
+    },
+    {
+      "id": "binoculars",
+      "label": "Binoculars",
+      "group": "Enhanced",
+      "help": "Hold the right stick, or Z. D-pad up / down or the wheel zooms.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "binoculars": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "binoculars": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "binoculars": "true"
+      }
+    },
+    {
+      "id": "whistle",
+      "label": "Whistle",
+      "group": "Enhanced",
+      "help": "Lures guards: the left stick's click with no weapon in hand, or H.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "whistle": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "whistle": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "whistle": "true"
+      }
+    },
+    {
+      "id": "thermal_everywhere",
+      "label": "Thermal vision in every level",
+      "group": "Enhanced",
+      "help": "Also before Sam gets it in the story.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "thermal_everywhere": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "thermal_everywhere": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "thermal_everywhere": "false"
+      }
+    },
+    {
+      "id": "optic_cable_visions",
+      "label": "Visions in the optic cable",
+      "group": "Enhanced",
+      "help": "Night and thermal vision while looking through it.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "optic_cable_visions": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "optic_cable_visions": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "optic_cable_visions": "true"
+      }
+    },
+    {
+      "id": "laser_mic_visions",
+      "label": "Visions in the laser microphone",
+      "group": "Enhanced",
+      "help": "Night and thermal vision while listening.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "laser_mic_visions": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "laser_mic_visions": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "laser_mic_visions": "false"
+      }
+    },
+    {
+      "id": "laser_mic_zoom",
+      "label": "Zoom in the laser microphone",
+      "group": "Enhanced",
+      "help": "D-pad up / down or the wheel.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "laser_mic_zoom": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "laser_mic_zoom": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "laser_mic_zoom": "true"
+      }
+    },
+    {
+      "id": "camera_jammer_lock",
+      "label": "Camera jammer locks on",
+      "group": "Enhanced",
+      "help": "The jammer stays on a camera once it has it.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "camera_jammer_lock": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "camera_jammer_lock": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "camera_jammer_lock": "false"
+      }
+    },
+    {
+      "id": "diversion_noise_on_x",
+      "label": "Diversion camera noise",
+      "group": "Enhanced",
+      "help": "The button for its noise.",
+      "choices": [
+        {
+          "label": "B button",
+          "set": {
+            "diversion_noise_on_x": "0"
+          }
+        },
+        {
+          "label": "X button",
+          "set": {
+            "diversion_noise_on_x": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "diversion_noise_on_x": "0"
+      }
+    },
+    {
+      "id": "wall_mine_delay",
+      "label": "Wall mine delay",
+      "group": "Enhanced",
+      "help": "From the moment it is set off.",
+      "choices": [
+        {
+          "label": "1.75 seconds",
+          "set": {
+            "wall_mine_delay": "0"
+          }
+        },
+        {
+          "label": "0.5 seconds",
+          "set": {
+            "wall_mine_delay": "1"
+          }
+        },
+        {
+          "label": "None",
+          "set": {
+            "wall_mine_delay": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "wall_mine_delay": "0"
+      }
+    },
+    {
+      "id": "gadget_damage_on_hard",
+      "label": "Full gadget damage on Hard",
+      "group": "Enhanced",
+      "help": "Gadgets do as much damage on Hard as on Normal.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "gadget_damage_on_hard": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "gadget_damage_on_hard": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "gadget_damage_on_hard": "true"
+      }
+    },
+    {
+      "id": "controller_layout",
+      "label": "Controller layout",
+      "group": "Enhanced",
+      "help": "Where the buttons are. The training's tips always name the Xbox layout.",
+      "choices": [
+        {
+          "label": "Xbox",
+          "set": {
+            "controller_layout": "0"
+          }
+        },
+        {
+          "label": "Enhanced",
+          "set": {
+            "controller_layout": "1"
+          }
+        },
+        {
+          "label": "PlayStation",
+          "set": {
+            "controller_layout": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "controller_layout": "0"
+      }
+    },
+    {
+      "id": "controller_sensitivity",
+      "label": "Controller sensitivity",
+      "group": "Enhanced",
+      "help": "Turning speed of the right stick. 50 is the game's own.",
+      "slider": {
+        "key": "controller_sensitivity",
+        "min": 1,
+        "max": 100,
+        "step": 1,
+        "format": "%.0f"
+      },
+      "defaults": {
+        "controller_sensitivity": "50"
+      }
+    },
+    {
+      "id": "starting_speed",
+      "label": "Starting walking speed",
+      "group": "Enhanced",
+      "help": "The keyboard's walking speed at the start of a level. 5 is full speed.",
+      "slider": {
+        "key": "starting_speed",
+        "min": 1,
+        "max": 5,
+        "step": 1,
+        "format": "%.0f"
+      },
+      "defaults": {
+        "starting_speed": "5"
+      }
+    },
+    {
+      "id": "normalize_movement",
+      "label": "Normalised diagonal movement",
+      "group": "Enhanced",
+      "help": "Walking diagonally is no faster than straight on.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "normalize_movement": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "normalize_movement": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "normalize_movement": "true"
+      }
+    },
+    {
+      "id": "crouch_drops",
+      "label": "Drop with the Crouch button",
+      "group": "Enhanced",
+      "help": "Crouch lets go of ledges, pipes and ropes, Jump raises the legs. Off as on the console.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "crouch_drops": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "crouch_drops": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "crouch_drops": "true"
+      }
+    },
+    {
+      "id": "toggle_wall_aim",
+      "label": "Aiming from the wall stays",
+      "group": "Enhanced",
+      "help": "One press aims round the corner until the next.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "toggle_wall_aim": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "toggle_wall_aim": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "toggle_wall_aim": "true"
+      }
+    },
+    {
+      "id": "toggle_quick_inventory",
+      "label": "Quick inventory stays open",
+      "group": "Enhanced",
+      "help": "Opens and closes with a press instead of while held.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "toggle_quick_inventory": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "toggle_quick_inventory": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "toggle_quick_inventory": "false"
+      }
+    },
+    {
+      "id": "show_hud",
+      "label": "Show the HUD",
+      "group": "Enhanced",
+      "help": "The whole of it, also with F2.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_hud": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_hud": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_hud": "true"
+      }
+    },
+    {
+      "id": "show_life_bar",
+      "label": "Show the life bar",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_life_bar": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_life_bar": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_life_bar": "true"
+      }
+    },
+    {
+      "id": "horizontal_life_bar",
+      "label": "Horizontal life bar",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "horizontal_life_bar": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "horizontal_life_bar": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "horizontal_life_bar": "false"
+      }
+    },
+    {
+      "id": "show_stealth_meter",
+      "label": "Show the stealth meter",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_stealth_meter": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_stealth_meter": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_stealth_meter": "true"
+      }
+    },
+    {
+      "id": "show_items",
+      "label": "Show the item in hand",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_items": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_items": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_items": "true"
+      }
+    },
+    {
+      "id": "show_current_gadget",
+      "label": "Name of the item in hand",
+      "group": "Enhanced",
+      "help": "For 3 seconds after taking it.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_current_gadget": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_current_gadget": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_current_gadget": "false"
+      }
+    },
+    {
+      "id": "show_goal",
+      "label": "Show the current goal",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_goal": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_goal": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_goal": "true"
+      }
+    },
+    {
+      "id": "show_keypad_code",
+      "label": "Keypad code Sam has read",
+      "group": "Enhanced",
+      "help": "At a keypad, once the code is in Sam's notes.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_keypad_code": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_keypad_code": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_keypad_code": "true"
+      }
+    },
+    {
+      "id": "show_mission_news",
+      "label": "Show new goals and notes",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_mission_news": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_mission_news": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_mission_news": "true"
+      }
+    },
+    {
+      "id": "show_messages",
+      "label": "Show the messages",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_messages": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_messages": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_messages": "true"
+      }
+    },
+    {
+      "id": "show_alarms",
+      "label": "Number of alarms",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_alarms": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_alarms": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_alarms": "true"
+      }
+    },
+    {
+      "id": "show_timer",
+      "label": "Show the countdown",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_timer": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_timer": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_timer": "true"
+      }
+    },
+    {
+      "id": "show_interactions",
+      "label": "Show the interactions",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_interactions": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_interactions": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_interactions": "true"
+      }
+    },
+    {
+      "id": "interactions_top_down",
+      "label": "Interactions from the top",
+      "group": "Enhanced",
+      "help": "Off as on the console: the list begins at the bottom.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "interactions_top_down": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "interactions_top_down": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "interactions_top_down": "true"
+      }
+    },
+    {
+      "id": "inventory_all_groups",
+      "label": "All groups in the inventory",
+      "group": "Enhanced",
+      "help": "The quick inventory shows the items of every group.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "inventory_all_groups": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "inventory_all_groups": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "inventory_all_groups": "true"
+      }
+    },
+    {
+      "id": "show_crosshair",
+      "label": "Show the crosshair",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_crosshair": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_crosshair": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_crosshair": "true"
+      }
+    },
+    {
+      "id": "show_scope",
+      "label": "Show the scope",
+      "group": "Enhanced",
+      "help": "Part of the picture during play.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "show_scope": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "show_scope": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "show_scope": "true"
+      }
+    },
+    {
+      "id": "persistent_hud",
+      "label": "HUD in gadget views",
+      "group": "Enhanced",
+      "help": "The life bar, stealth meter and messages stay there.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "persistent_hud": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "persistent_hud": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "persistent_hud": "false"
+      }
+    },
+    {
       "id": "letterbox_cinematics",
       "label": "Letterbox in cinematics",
       "group": "Enhanced",
-      "help": "The black bars above and below the game's own scenes. From Enhanced SC.",
+      "help": "The black bars above and below the game's own scenes.",
       "choices": [
         {
           "label": "On",
@@ -912,6 +2079,98 @@
       ],
       "defaults": {
         "letterbox_cinematics": "true"
+      }
+    },
+    {
+      "id": "mission_failed_menu",
+      "label": "Menu at Mission Failed",
+      "group": "Enhanced",
+      "help": "Load the last save, load a game, restart the mission or quit.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "mission_failed_menu": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "mission_failed_menu": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "mission_failed_menu": "true"
+      }
+    },
+    {
+      "id": "data_stick_view",
+      "label": "Pause opens new data",
+      "group": "Enhanced",
+      "help": "After a data stick the pause menu opens on what it brought.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "data_stick_view": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "data_stick_view": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "data_stick_view": "true"
+      }
+    },
+    {
+      "id": "menu_idle_videos",
+      "label": "Videos in the idle menu",
+      "group": "Enhanced",
+      "help": "From Enhanced SC.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "menu_idle_videos": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "menu_idle_videos": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "menu_idle_videos": "true"
+      }
+    },
+    {
+      "id": "alert_sound",
+      "label": "Sound before the alert music",
+      "group": "Enhanced",
+      "help": "From Enhanced SC.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "alert_sound": "true"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "alert_sound": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "alert_sound": "true"
       }
     }
   ],
