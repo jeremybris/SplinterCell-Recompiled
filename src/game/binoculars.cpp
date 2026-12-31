@@ -13,6 +13,7 @@
 #include "common/controls.h"
 #include "common/enhanced.h"
 #include "gadgets.h"
+#include "hud_shown.h"
 
 namespace {
 
@@ -78,7 +79,9 @@ Hook g_keys{"EGameInteraction.KeyEvent", [](Frame& f) {
 
 Tick g_tick{[](const Moment& m) {
     const Ref pc = Player();
+    controls::ClaimWheel(controls::WheelFor::Binoculars, pc && g_up && !m.paused);
     if (!pc || m.paused) return;
+    if (g_button && Listing(pc)) g_button = false;  // letting go is not heard of in one
     if (g_button && !g_up && g_binoculars.On()) {
         const float before = g_held;
         g_held += m.seconds;
@@ -127,6 +130,11 @@ Hook g_slow{"EPlayerController.s_Targeting.ReduceCameraSpeed", [](Frame& f) {
 Hook g_end{"EPlayerController.s_Targeting.EndState", [](Frame& f) {
     if (!g_up || !f.In(kState)) return f.Original();
     Set(f.self, "m_useTarget", false);  // the rest puts a weapon away and takes the page that is on the screen off it
+}};
+// with the rifle chosen the state has the quick inventory, for its launcher
+Hook g_quick{"EPlayerController.s_Targeting.CanAccessQuick", [](Frame& f) {
+    if (g_up && f.In(kState)) return f.Return(false);
+    f.Original();
 }};
 // no weapon is drawn, no jump
 Hook g_input{"PlayerInput.PlayerInput", [](Frame& f) {
@@ -183,7 +191,7 @@ Hook g_draw{"EchelonMainHUD.DrawMainHUD", [](Frame& f) {
     const Ref pc = g_up ? Player() : 0;
     if (!pc) return f.Original();
     const Ref canvas = f.Get<Ref>("Canvas"), tgame = Get<Ref>(Level(), "TGAME");
-    if (!canvas || !tgame) return f.Original();
+    if (!canvas || !tgame || !hud::Shown(hud::Part::Scope)) return f.Original();
     const Pen pen{canvas, tgame, Get<int>(tgame, "pixel")};
     Set(canvas, "Style", 5);
     pen.Color(128, 128, 128);

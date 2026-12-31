@@ -31,7 +31,7 @@ constexpr Hanging kStates[] = {
     {"EPlayerController.s_Ledge.PlayerMove", "bInTransition", false},
     {"EPlayerController.s_Split.PlayerMove", "bInTransition", false},
 };
-constexpr int kFeetUp = 2;
+constexpr int kFeetUp = 2, kFence = 10;
 
 template <int I>
 void Move(script::Frame& f) {
@@ -50,7 +50,8 @@ void Move(script::Frame& f) {
     f.Original();
     // both have done what they do, and what comes next is not to take them again
     script::Set(f.self, "bPressedJump", false);
-    script::Set(f.self, "bDuck", 0);
+    // but on a fence nobody looked if he still hangs there: movement_fixes.cpp has him hang still first
+    script::Set(f.self, "bDuck", I == kFence && f.In("s_Fence") ? duck : 0);
 }
 
 script::Hook g_hooks[] = {

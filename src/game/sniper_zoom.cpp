@@ -46,7 +46,7 @@ script::Tick g_keys{[](const script::Moment& m) {
     const Ref player = script::Player(), gun = Get<Ref>(player, "MainGun");
     const bool scope = Ours(gun) && Get<bool>(gun, "bSniperMode") && Get<Ref>(player, "ActiveGun") == gun;
     const bool ready = scope && g_levels.On() && !m.paused && !Get<bool>(player, "bStopInput");
-    const int wheel = controls::ClaimWheel(ready);
+    const int wheel = controls::ClaimWheel(controls::WheelFor::Scope, ready);
     const bool was_up = up, was_down = down;
     up = Get<int>(player, "bDPadUp") != 0, down = Get<int>(player, "bDPadDown") != 0;
     if (!scope) return;

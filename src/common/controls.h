@@ -24,7 +24,10 @@ void LevelBegan();  // for scripted input
 
 // Game thread. Notches of the wheel for a list or a menu since the last call, up positive
 int TakeWheel();
-int ClaimWheel(bool on);  // takes it from the walking speed while on, and returns its notches
+// A gadget's zoom takes the wheel from the walking speed while on, and gets its notches. Each has a claim of its own, to be renewed
+// or given back every frame. A list or a menu on the screen goes first
+enum class WheelFor { Scope, Binoculars, LaserMic };
+int ClaimWheel(WheelFor who, bool on);
 int TakeKeypad();    // the button of a keypad pressed since the last call, in the game's order (9 is *, 10 is 0, 11 is #), or -1
 int TakeTyped();     // Typing: an upper case letter, digit or '_', '\b', '\r', 27, or 0 for none
 bool TakeClick();    // the left button, pressed and let go in a menu since the last call
