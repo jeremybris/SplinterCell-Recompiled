@@ -2,6 +2,7 @@
 // noise of the diversion camera, heard 7.5 metres away. The console has that sound only in levels with such cameras: elsewhere
 // it is the whistling of the guards. On a key of its own, and on what changes the rate of fire (the left
 // stick pressed in, V) while he has no gun in his hands, where that does nothing.
+#include "common/bindings.h"
 #include "common/controls.h"
 #include "common/enhanced.h"
 #include "gadgets.h"
@@ -11,8 +12,6 @@ namespace {
 using namespace gadgets;
 
 enhanced::Option g_whistle{"GADGETS", "whistle", "WHISTLE", true};
-enhanced::Option g_key{"GADGETS", "whistle_key", "WHISTLE KEY", {"NONE", "H", "B", "X", "U", "MOUSE 4", "MOUSE 5"}, 1};
-constexpr int kKeys[] = {0, 'H', 'B', 'X', 'U', 5, 6};
 
 constexpr float kTune = 1.2f;  // of a whistling that goes on for 8 seconds
 
@@ -48,12 +47,8 @@ Tick g_tick{[](const Moment& m) {
         const Ref sound = last.stop > 0 && (last.stop -= m.seconds) <= 0 ? FindObject("Sound", "Play_GenericWhistle1") : 0;
         if (sound) Call(Get<Ref>(pc, "EPawn"), "StopSound", {sound, 0.3f});
     }
-    static bool down;
-    const int key = kKeys[g_key.Value()];
-    const bool now = key && controls::KeyDown(key);
-    if (now && !down && !m.paused)
+    if (controls::TakeAction(bindings::kWhistle) && !m.paused)
         if (const Ref pc = Player()) Whistle(pc);
-    down = now;
 }};
 
 }  // namespace
