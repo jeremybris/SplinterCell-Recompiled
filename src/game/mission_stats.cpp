@@ -359,11 +359,6 @@ void Hurt(Frame& f) {
 }
 Hook g_hurt{"EPawn.TakeDamage", Hurt}, g_hurt_sitting{"EPawn.s_Sitting.TakeDamage", Hurt};
 
-// The level goes on behind the page of a mission that is complete: nobody takes that from Sam while it is read
-Hook g_sam_hurt{"ESam.TakeDamage", [](Frame& f) {
-    if (!Now().complete || !mode.On()) f.Original();
-}};
-
 Hook g_turret_fires{"ESensor.s_Alert.Tick", [](Frame& f) {
     constexpr int kEveryone = 4;  // its choice between friend and foe is off
     g_turret = Get<int>(f.self, "SensorDetectionType") == kEveryone;
@@ -538,10 +533,10 @@ void Complete() {
     profile_file::Save();
 }
 Hook g_end{"EPlayerController.EndMission", [](Frame& f) {
-    const bool complete = f.Get<bool>("bMissionComplete");
     const Ref player = f.self;
     const int before = Get<int>(player, "iGameOverMsg");
     f.Original();
+    const bool complete = f.Get<bool>("bMissionComplete");  // now: mission_end.cpp has its say on it
     // a failure that came first stays one, and the game does not take this call then
     if (complete && (before == -1 || before == f.Get<int>("iFailureType"))) Complete();
 }};

@@ -278,10 +278,11 @@ void Sticks(script::Frame& f) {
 }
 Hook g_computer{"EComputerInteraction.PostInteract", Sticks<true>}, g_satchel{"ESatchel.NotifyPickup", Sticks<false>};
 
-Hook g_cable_tick{"EOpticCable.s_Sneaking.Tick", [](script::Frame& f) {
-    f.Original();
-    const Ref door = Get<Ref>(f.self, "Door"), player = Get<Ref>(f.self, "Controller");
-    if (!door || !IsPlayer(player)) return;
+// not a Hook on its Tick, which optic_cable.cpp replaces
+script::Tick g_cable_tick{[](const script::Moment& m) {
+    const Ref player = script::Player(), cable = player && !m.paused && State(player, "s_OpticCable") ? Get<Ref>(player, "EPawn.HandItem") : 0;
+    const Ref door = cable && State(cable, "s_Sneaking") ? Get<Ref>(cable, "Door") : 0;
+    if (!door) return;
     const int mode = Get<int>(player, "Goggle.CurrentMode");
     for (const Ref d : {door, Get<Ref>(door, "LinkedDoor")})
         if (d) (mode == 10 ? g_seen[d].thermal : mode == 11 ? g_seen[d].night : g_seen[d].normal) = true;
@@ -295,13 +296,15 @@ Hook g_cable{"EOpticCable.s_Sneaking.EndState", [](script::Frame& f) {
     StepUp(kKnockKnock);
 }};
 Hook g_opened{"EDoorInteraction.InitInteract", [](script::Frame& f) {
-    const Ref door = Get<Ref>(f.self, "MyDoor");
+    f.Original();
+    // a door is opened: the box has the lock pick and the cable for it too (doors.cpp)
+    const Ref door = Get<Ref>(f.self, "MyDoor"), by = f.Get<Ref>("Instigator");
+    if (!IsPlayer(by) || !(State(by, "s_OpenDoor") || State(by, "s_OpenDoorStealth"))) return;
     if (const Seen* s = door ? g_seen.Find(door) : nullptr; s && s->normal && s->night && s->thermal && !s->secure && Get<bool>(door, "Usable")) {
         g_seen[door].secure = true;
         if (const Ref linked = Get<Ref>(door, "LinkedDoor")) g_seen[linked].secure = true;
         StepUp(kSafeAndSecure);
     }
-    f.Original();
 }};
 
 Hook g_turret{"ETurretController.KeyEvent", [](script::Frame& f) {
@@ -350,8 +353,8 @@ Hook g_dies{"EPlayerController.s_Dead.BeginState", [](script::Frame& f) {
     profile_file::Save();
 }};
 Hook g_fails{"EPlayerController.EndMission", [](script::Frame& f) {
-    const bool complete = f.Get<bool>("bMissionComplete");
     f.Original();
+    const bool complete = f.Get<bool>("bMissionComplete");  // now: mission_end.cpp has its say on it
     if (complete || !Training()) return;
     profile_file::Set("training_failed", 1);
     profile_file::Save();

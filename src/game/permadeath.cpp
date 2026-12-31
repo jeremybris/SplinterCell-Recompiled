@@ -73,8 +73,8 @@ script::Hook g_dead{"EPlayerController.s_Dead.BeginState", [](script::Frame& f) 
     if (Counts() && !stats::Now().complete) StartOver();
 }};
 script::Hook g_end{"EPlayerController.EndMission", [](script::Frame& f) {
-    const bool complete = f.Get<bool>("bMissionComplete");
     f.Original();
+    const bool complete = f.Get<bool>("bMissionComplete");  // now: mission_end.cpp has its say on it
     if (!complete && Counts() && !stats::Now().complete) StartOver();
 }};
 script::OnLevel g_level{[](bool) { g_over = false; }};

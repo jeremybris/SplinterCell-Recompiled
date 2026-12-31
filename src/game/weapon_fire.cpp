@@ -4,6 +4,7 @@
 //  - bursts of three, which early versions of the game had, between single and automatic (EMainGun.uc, SwitchROF and
 //    IsROFModeAvailable; EWeapon.uc, s_Firing; EQInvHUD.uc, DrawRateOfFire)
 #include "common/enhanced.h"
+#include "hud_shown.h"
 #include "script.h"
 
 namespace {
@@ -63,7 +64,7 @@ script::Tick g_off{[](const script::Moment&) {
 script::Hook g_draw{"EQInvHUD.DrawRateOfFire", [](script::Frame& f) {
     f.Original();
     const Ref gun = script::Call(Get<Ref>(f.self, "PCInventory"), "GetSelectedItem").Get<Ref>();
-    if (!g_burst.On() || !Rifle(gun)) return;
+    if (!g_burst.On() || !Rifle(gun) || !hud::Shown(hud::Part::Items)) return;
     const Ref canvas = f.Get<Ref>("Canvas"), textures = Get<Ref>(f.self, "ELevel.TGAME");
     const float x = float(640 - Get<int>(f.self, "eGame.HUD_OFFSET_X") - 96), y = float(480 - Get<int>(f.self, "eGame.HUD_OFFSET_Y") - 25 - 4);
     if (!canvas || !textures) return;

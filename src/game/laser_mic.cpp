@@ -85,6 +85,12 @@ Ref MicOf(Ref pc) {
     return item && InState(item, "s_Microiing") ? item : 0;
 }
 
+// the wheel does not change the walking speed as well
+Tick g_wheel{[](const Moment& m) {
+    const Ref pc = Player();
+    controls::ClaimWheel(controls::WheelFor::LaserMic, pc && !m.paused && g_zoom.On() && MicOf(pc));
+}};
+
 Hook g_speed{"EPlayerController.s_LaserMicTargeting.ReduceCameraSpeed", [](Frame& f) {
     f.Original();
     if (const Ref mic = g_zoom.On() ? MicOf(f.self) : 0) f.Set("turnMul", g_mic[mic].fov / Get<float>(f.self, "DesiredFOV", 90) * 0.5f);

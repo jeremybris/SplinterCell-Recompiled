@@ -11,6 +11,7 @@
 #include "common/bindings.h"
 #include "common/controls.h"
 #include "common/enhanced.h"
+#include "gadgets.h"
 #include "script.h"
 #include "unreal.h"
 
@@ -27,22 +28,23 @@ void Close(script::Frame& f) {
     f.Set("Key", "QuickInventory");
     f.Set("Action", kRelease);
     f.Original();
+    f.Return(true);  // not for the world as well
 }
 
-script::Hook g_keys{"EQInvHUD.s_QDisplay.KeyEvent", [](script::Frame& f) {
-    if (!g_stays.On()) return f.Original();
+// What the screen hands on to the quick inventory's own KeyEvent, so that all that hooks that one (weapon_switch.cpp) hears of the
+// key as it is meant here
+script::Hook g_keys{"EchelonMainHUD.QuickInventory.KeyEvent", [](script::Frame& f) {
+    const Ref quick = script::Get<Ref>(f.self, "QuickInvAndCurrentItems");
+    if (!g_stays.On() || !quick) return f.Original();
     const std::string key = f.Get<std::string>("Key");
     const int action = f.Get<int>("Action");
     if (unreal::Same(key, "QuickInventory")) {
         if (action == kPress) return Close(f);
         if (action == kRelease) return f.Return(false);
     }
-    if (unreal::Same(key, "Interaction") && action == kPress && script::Get<int>(f.self, "CurrentCategory") != -1 &&
-        script::Get<int>(f.self, "CurrentItem") != -1) {
-        Close(f);
-        f.Return(true);  // not for the world as well
-        return;
-    }
+    if (unreal::Same(key, "Interaction") && action == kPress && script::Get<int>(quick, "CurrentCategory") != -1 &&
+        script::Get<int>(quick, "CurrentItem") != -1)
+        return Close(f);
     f.Original();
 }};
 
@@ -54,7 +56,7 @@ bool IsAny(Ref item, std::initializer_list<const char*> classes) {
 
 void Step(Ref player, int by) {
     if (script::Get<bool>(player, "bStopInput") || !script::Call(player, "CanAccessQuick").Get<bool>()) return;
-    if (unreal::Same(unreal::StateOf(script::Get<Ref>(player, "myHUD")), "QuickInventory")) return;
+    if (gadgets::Listing(player)) return;
     const std::string state = unreal::StateOf(player);
     if (unreal::Same(state, "s_PlayerSniping") || unreal::Same(state, "s_RappellingSniping") || unreal::Same(state, "s_SplitSniping")) return;
     const Ref inventory = script::Get<Ref>(player, "EPawn.FullInventory");

@@ -38,6 +38,8 @@ void EveryFrame(const Moment& m) {
     Set(pc, "bDuck", 0);  // or Sam crouches as soon as he is out
     if (turret && Get<bool>(pc, "bInTransition")) return;
     if (keypad && Checking(pc)) return;
+    // on his way to a door with the optic cable (doors.cpp): the state would be left with nothing to go on with
+    if (unreal::IsA(Get<Ref>(pc, "Interaction"), "EDoorInteraction")) return;
     Leave(pc);
 }
 Tick g_tick{EveryFrame};

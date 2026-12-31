@@ -167,7 +167,7 @@ int g_cursor_x = 0, g_cursor_y = 0;
 
 // game thread
 int g_list_wheel = 0, g_keypad = -1;
-bool g_wheel_claimed = false;
+unsigned g_wheel_claims = 0;  // a bit for each controls::WheelFor
 bool g_esc_resumes = false;
 std::string g_typed;
 struct Own {  // an action the game's side asks for
@@ -176,6 +176,8 @@ struct Own {  // an action the game's side asks for
 };
 Own g_own[bindings::kTargets];
 bool g_interacts = false;
+
+bool WheelClaimed() { return g_wheel_claims && g_view != View::List && g_view != View::Menu && g_view != View::Typing; }
 
 int16_t Axis(int dir, int16_t current, float speed = 1.0f) { return dir ? int16_t(std::lround(float(dir) * speed * 32767.0f)) : current; }
 
@@ -373,7 +375,7 @@ void Keyboard(input::Pad& p) {
         else if (g_mode[vk] == kInList && play && view != View::List) g_mode[vk] = kPlay;
     }
     const int notches = g_notches.exchange(0);
-    if (view == View::List || view == View::Menu || g_wheel_claimed) g_list_wheel = std::clamp(g_list_wheel + notches, -10, 10);
+    if (view == View::List || view == View::Menu || WheelClaimed()) g_list_wheel = std::clamp(g_list_wheel + notches, -10, 10);
     else g_list_wheel = 0;
 
     for (Own& o : g_own) o.held = false;
@@ -386,7 +388,7 @@ void Keyboard(input::Pad& p) {
             const bool wheel = vk == bindings::kWheelUp || vk == bindings::kWheelDown;
             if (wheel && (target == bindings::kFaster || target == bindings::kSlower)) {
                 // each notch counts, however fast they come
-                if ((view == View::Walk || view == View::Aim) && !g_wheel_claimed && (vk == bindings::kWheelUp) == (notches > 0))
+                if ((view == View::Walk || view == View::Aim) && !WheelClaimed() && (vk == bindings::kWheelUp) == (notches > 0))
                     g_speed = std::clamp(g_speed + (target == bindings::kFaster ? 1 : -1) * std::abs(notches), 0, int(std::size(kSpeeds)) - 1);
                 continue;
             }
@@ -472,10 +474,13 @@ void LevelBegan() {
     if (g_start == std::chrono::steady_clock::time_point::max()) g_start = std::chrono::steady_clock::now();
 }
 
-int TakeWheel() { return g_wheel_claimed ? 0 : std::exchange(g_list_wheel, 0); }
-int ClaimWheel(bool on) {
-    if (on != std::exchange(g_wheel_claimed, on)) g_list_wheel = 0;
-    return on ? std::exchange(g_list_wheel, 0) : 0;
+int TakeWheel() { return WheelClaimed() ? 0 : std::exchange(g_list_wheel, 0); }
+int ClaimWheel(WheelFor who, bool on) {
+    const unsigned mine = 1u << int(who), before = g_wheel_claims;
+    g_wheel_claims = on ? before | mine : before & ~mine;
+    if (!on || !WheelClaimed()) return 0;
+    const int notches = std::exchange(g_list_wheel, 0);
+    return before & mine ? notches : 0;
 }
 int TakeKeypad() { return std::exchange(g_keypad, -1); }
 

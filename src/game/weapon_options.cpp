@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "common/enhanced.h"
+#include "profile_mode.h"
 #include "script.h"
 
 namespace {
@@ -37,6 +38,7 @@ script::Hook g_warned{"EWallMine.s_Activated.BeginState", [](script::Frame& f) {
     float delay = 1.75f;
     script::Read(script::LookDefault(script::ClassOf(f.self), "ExplosionDelay"), delay);
     if (g_mine.Value()) delay = g_mine.Value() == 1 ? 0.5f : 0.0f;
+    if (profile_mode::Elite()) delay = std::min(delay, 0.5f);  // elite.cpp
     script::Set(f.self, "ExplosionDelay", delay);  // read after this
 }};
 
