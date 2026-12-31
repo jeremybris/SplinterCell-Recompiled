@@ -490,6 +490,7 @@ script::OnLevel g_level{[](bool from_save) {
         }
         for (const Ref pattern : script::Actors("EPattern"))
             if (Get<bool>(pattern, "bInit")) MarkCast(pattern);
+        LOGI("statistics: of the save, %s", Text(r).c_str());
         return;
     }
     const std::string map = script::MapName();
