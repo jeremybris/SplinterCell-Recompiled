@@ -120,6 +120,7 @@ const app::GameInfo app::kGame = {
                 {"scope_sensitivity", nullptr, &mouse::scope},
                 {"mouse_invert_x", &mouse::invert_x, nullptr},
                 {"mouse_invert_y", &mouse::invert_y, nullptr}},
+    .above_60_warning = "Going higher than 60 f.p.s. may break the physics and A.I.",
     .load = LoadOwn,
     .save = SaveOwn,
     .init = Init,

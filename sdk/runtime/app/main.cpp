@@ -590,6 +590,8 @@ uint32_t RefreshRate() { return DisplayRefresh(); }
 
 }  // namespace
 
+uint32_t CapFps(uint32_t cap) { return cap == kFpsCapRefresh ? RefreshRate() : cap; }
+
 uint32_t FramesPerTitleFrame() {
     const uint32_t max = kGame.max_fps, cap = Get().fps_cap;
     if (!max || cap <= max) return 1;

@@ -86,6 +86,7 @@ std::filesystem::path ShaderCacheDir();  // cache\shaders in a launcher's data f
 std::wstring Argument(const wchar_t* name);
 bool HasArgument(const wchar_t* name);
 void Say(const std::string& line);  // a UTF-8 line on standard output, for the launcher that runs --prepare
+uint32_t CapFps(uint32_t cap);    // an fps_cap in pictures a second, 0 for unlimited or not known
 bool FpsCapAllowed(uint32_t cap);  // within GameInfo::max_fps, or a multiple of it that interpolation reaches
 // the game in assets (game_files.cpp): its folder and this executable's xbe, from the extracted files or a disc
 // image (.iso), which it mounts as D:; false after telling the player what is missing

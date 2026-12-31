@@ -67,6 +67,10 @@ struct MenuRow {
 std::vector<MenuRow> SettingsRows();
 void StepSettingsRow(const std::string& label, int step);  // -1 or 1. The display rows apply at once
 
+// What the player has to answer with OK before anything else in the panel or the game's menu, null for nothing. Any thread
+const char* Warning();
+void CloseWarning();
+
 // What a tab draws with
 
 void Section(const char* title);

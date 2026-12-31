@@ -41,6 +41,8 @@ struct GameInfo {
     // more frames a second than this and the game itself runs too fast, 0 = no such limit; a frame rate of 2 to 4 times
     // as much is made up with interpolated pictures (gpu/interpolate.h)
     uint32_t max_fps = 0;
+    // The panel says this, with an OK to press, when the player takes MAX FRAME RATE from 60 or less to more. Null: nothing
+    const char* above_60_warning = nullptr;
     float (*frame_aspect)();  // any thread: a wider shape the title draws for, null for the console's
     // render thread: a 3x3 matrix on the shown frame's linear colour, false for none; null for the colour blind setting
     bool (*frame_colour)(float m[9]);

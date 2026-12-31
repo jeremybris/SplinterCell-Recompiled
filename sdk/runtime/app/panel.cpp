@@ -288,6 +288,13 @@ void StepRenderer(Settings& s, int step) {
     s.renderer = kRenderers[i];
 }
 
+std::atomic<bool> g_warning{false};  // GameInfo::above_60_warning waits for its OK
+
+bool Above60(uint32_t cap) {
+    const uint32_t fps = CapFps(cap);
+    return !fps || fps > 61;  // a monitor's 60 may be read as 61
+}
+
 void Step(RowId id, int step, Settings& s) {
     if (bool* flag = ToggleFlag(s, id)) {
         *flag = !*flag;
@@ -298,10 +305,13 @@ void Step(RowId id, int step, Settings& s) {
             s.render_percent = uint32_t(StepRange(int(s.render_percent), kRenderMin, kRenderMax, kRenderStep, step));
             break;
         case RowId::ColourBlind: s.colour_blind = uint32_t(Wrap(int(s.colour_blind), step, 4)); break;
-        case RowId::MaxFps:
+        case RowId::MaxFps: {
+            const bool above = Above60(s.fps_cap);
             do StepTable(kFpsCaps, s.fps_cap, step);
             while (!FpsCapAllowed(s.fps_cap));
+            if (!above && Above60(s.fps_cap) && kGame.above_60_warning) g_warning = true;
             break;
+        }
         case RowId::Msaa: StepTable(kMsaaValues, s.msaa, step); break;
         case RowId::Aniso: StepTable(kAnisoValues, s.aniso, step); break;
         case RowId::Renderer: StepRenderer(s, step); break;
@@ -511,7 +521,7 @@ const Tab* GameTab() { return g_page ? &g_tabs[size_t(g_page - 1)] : nullptr; }
 // one tab a page, as wide as they share the line; LB / RB step them
 void DrawTabs() {
     int count = PageCount();
-    int step = ImGui::IsKeyPressed(ImGuiKey_F24, false) - ImGui::IsKeyPressed(ImGuiKey_F23, false);
+    int step = Warning() ? 0 : ImGui::IsKeyPressed(ImGuiKey_F24, false) - ImGui::IsKeyPressed(ImGuiKey_F23, false);
     if (step) g_page = Wrap(g_page, step, count);
     if (int asked = g_open_page.exchange(-1); asked >= 0) {
         step = 1;  // selects the tab below
@@ -589,6 +599,31 @@ void DrawTitle(const char* title) {
     ImGui::TextUnformatted(title);
 }
 
+// over the panel, which takes nothing meanwhile
+void DrawWarning() {
+    constexpr const char* kName = "##warning";
+    if (Warning() && !ImGui::IsPopupOpen(kName)) ImGui::OpenPopup(kName);
+    const float em = ImGui::GetFontSize();
+    ImGui::SetNextWindowPos(ImGui::GetMainViewport()->GetCenter(), ImGuiCond_Always, ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(em * 28, 0), ImGuiCond_Always);
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, g_colors.background);
+    ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, ImVec4(0, 0, 0, 0.6f));
+    ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 2.0f);
+    if (ImGui::BeginPopupModal(kName, nullptr, ImGuiWindowFlags_NoTitleBar | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove |
+                                                   ImGuiWindowFlags_NoSavedSettings)) {
+        if (const char* text = Warning()) ImGui::TextWrapped("%s", text);
+        ImGui::Dummy(ImVec2(0, em * 0.6f));
+        const float w = em * 8;
+        ImGui::SetCursorPosX((ImGui::GetWindowWidth() - w) * 0.5f);
+        if (ImGui::IsWindowAppearing()) ImGui::SetKeyboardFocusHere();
+        if (ImGui::Button("OK", ImVec2(w, 0))) CloseWarning();
+        if (!Warning()) ImGui::CloseCurrentPopup();
+        ImGui::EndPopup();
+    }
+    ImGui::PopStyleVar();
+    ImGui::PopStyleColor(2);
+}
+
 void DrawPanel() {
     const ImGuiViewport* vp = ImGui::GetMainViewport();
     float em = ImGui::GetFontSize();
@@ -601,7 +636,7 @@ void DrawPanel() {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(em * 1.6f, em * 1.2f));
     constexpr ImGuiWindowFlags kFlags = ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse |
                                         ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoTitleBar;
-    if (g_pad_apply.exchange(false) && g_display_held) ApplyHeld();
+    if (g_pad_apply.exchange(false) && g_display_held && !Warning()) ApplyHeld();
     if (ImGui::Begin("##settings", nullptr, kFlags)) {
         DrawTitle("SETTINGS");
         DrawTabs();
@@ -614,6 +649,7 @@ void DrawPanel() {
         ImGui::EndChild();
         ImGui::Separator();
         DrawButtons();
+        DrawWarning();
     }
     ImGui::End();
     ImGui::PopStyleVar(4);
@@ -640,6 +676,10 @@ void StepSettingsRow(const std::string& label, int step) {
     if (label == "RESOLUTION" && WentAround(step)) g_display_held = false;
     else ApplyHeld();
 }
+
+const char* Warning() { return g_warning.load(std::memory_order_relaxed) ? kGame.above_60_warning : nullptr; }
+
+void CloseWarning() { g_warning = false; }
 
 void SetHint(const char* text) { g_hint = text; }
 
@@ -760,7 +800,7 @@ bool Message(void*, uint32_t msg, uintptr_t wp, intptr_t lp, intptr_t* result) {
     }
     bool pressed = (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN) && !(lp & (1 << 30));  // bit 30: a held key's repeat
     if (!pressed || (wp != VK_F10 && !(wp == VK_ESCAPE && IsOpen()))) return false;
-    Toggle();
+    if (!IsOpen() || !Warning()) Toggle();  // it wants its OK first
     *result = 0;
     return true;
 }
@@ -805,7 +845,7 @@ bool Steer(int port, const input::Pad& pad) {
     for (const Port& p : ports) all |= p.down;
     g_pad_held.store(all, std::memory_order_relaxed);
     if (pressed & kPadX) g_pad_apply = true;
-    if (pressed & kPadB) Toggle();
+    if ((pressed & kPadB) && !Warning()) Toggle();
     return open || me.swallow;
 }
 

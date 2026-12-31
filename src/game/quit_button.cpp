@@ -9,6 +9,7 @@
 #include "core/log.h"
 #include "cursor.h"
 #include "menu.h"
+#include "recomp_menu.h"
 
 using namespace kernel;
 using namespace menu_ui;
@@ -206,6 +207,7 @@ X86_FUNC(sub_0016E0FE) {
         // canvas, kind (0: YES / NO), text, two switches, a title's switch, and the title: an empty string
         This(ctx, 0x172D6E, menu, {canvas, 0, GuestText("Are you sure you want to quit the game?"), 0, 0, 0, 0, 0, 0});
     }
+    recomp_menu::DrawWarning(ctx, menu, canvas);
     __imp__sub_0016E0FE(ctx, base);
     cursor::PageDone(menu);
 }

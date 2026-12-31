@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <iterator>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "app/panel.h"
@@ -15,6 +16,7 @@
 #include "core/log.h"
 #include "cursor.h"
 #include "menu.h"
+#include "recomp_menu.h"
 
 using namespace kernel;
 using namespace menu_ui;
@@ -115,11 +117,29 @@ std::string Short(const std::string& value) {
 
 }  // namespace
 
+bool g_drawn = false;  // Settings, on the page that is being drawn
+
+void recomp_menu::DrawWarning(X86Context& ctx, uint32_t menu, uint32_t canvas) {
+    const char* text = std::exchange(g_drawn, false) ? app::panel::Warning() : nullptr;
+    if (!text) return;
+    W32(menu + 0x384, 0);                                        // the answer chosen
+    This(ctx, 0x16E3B2, menu, {canvas, 0x3C, 0x58, 0x208, 0xFE});  // darkens the page
+    // as in quit_button.cpp, but of the kind 1: OK
+    This(ctx, 0x172D6E, menu, {canvas, 1, GuestText(text), 0, 0, 0, 0, 0, 0});
+}
+
 // ---- Input -----------------------------------------------------------------------------------------------------------
 // 0x162BF0 (this = Settings; key, event, seconds; ret 12) gets the menu's keys while Settings is open.
 X86_EXTERN_FUNC(__imp__sub_00162BF0);
 X86_FUNC(sub_00162BF0) {
     const uint32_t menu = ctx.ecx, key = R32(ctx.esp + 4), event = R32(ctx.esp + 8);
+    if (app::panel::Warning()) {  // only its OK, until it is given
+        if (event == kRelease && (key == kA || key == kStart)) {
+            app::panel::CloseWarning();
+            Sound(ctx, menu, kSelectSound, 0);
+        }
+        return Return(ctx, 1, 3);
+    }
     if ((R32(menu + kBusy) & kBusyBits) || (R32(menu + kSlider) & 1)) return __imp__sub_00162BF0(ctx, base);
     const uint32_t flag = InPageFlag(menu), tab = R32(menu + kTab);
     const bool in_page = R32(flag) & 1, ours = tab >= kFirst && tab < kTabs;
@@ -190,6 +210,7 @@ X86_FUNC(sub_00165DD5) {
     const uint32_t tab = R32(menu + kTab);
     const int x = int(R32(ctx.esp + 8)), y = int(R32(ctx.esp + 12)), w = int(R32(ctx.esp + 16)), h = int(R32(ctx.esp + 20));
     const bool in_page = R32(menu + kChosen) != 0;
+    g_drawn = true;
     if (tab < kFirst || tab >= kTabs) {  // the three lines of VIDEO
         __imp__sub_00165DD5(ctx, base);
         cursor::AddList(menu, x, y + 12, w, 43, 1, 3, kChosen, in_page);
