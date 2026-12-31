@@ -40,7 +40,8 @@ struct Colour {
 };
 constexpr Colour kTitle{150, 158, 124}, kText{180, 180, 180}, kSection{110, 122, 88}, kBad{255, 50, 50};
 
-void SetColour(X86Context& ctx, uint32_t canvas, Colour c) { Virtual(ctx, canvas, kSetColor, {c.r, c.g, c.b, 0xFF}); }
+// the canvas draws text twice as bright as its colour says
+void SetColour(X86Context& ctx, uint32_t canvas, Colour c) { Virtual(ctx, canvas, kSetColor, {c.r / 2, c.g / 2, c.b / 2, 0xFF}); }
 
 void Fill(X86Context& ctx, uint32_t menu, uint32_t canvas, int x, int y, int w, int h, uint32_t alpha) {
     static const uint32_t black = [] {

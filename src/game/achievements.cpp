@@ -421,7 +421,8 @@ constexpr float kSlides = 0.35f, kStays = 5.5f;
 
 int g_in_title = 0;  // frames for which the page of the statistics says it
 
-void Notice(Ref menu, uint32_t canvas) {
+// in play it stands below the messages and the interactions, which have the top of the screen; on a menu's page it slides in from above
+void Notice(Ref menu, uint32_t canvas, bool playing = false) {
     if (g_queue.empty() || !canvas || !menu) return;
     using Clock = std::chrono::steady_clock;
     static Clock::time_point last;
@@ -446,11 +447,11 @@ void Notice(Ref menu, uint32_t canvas) {
     const std::string title = std::string("Achievement: ") + a.name;
     const int height = TextHeight(ctx, canvas);
     const int w = std::max(TextWidth(ctx, canvas, GuestText(title)), TextWidth(ctx, canvas, GuestText(a.text))) + 28, h = 2 * height + 18;
-    const int x = 320 - w / 2, y = int(-float(h) + (float(h) + 28) * in);
+    const int x = 320 - w / 2, y = playing ? 150 : int(-float(h) + (float(h) + 28) * in);
     achievements::Box(ctx, menu, canvas, x, y, w, h);
     auto line = [&](int at, const std::string& s, uint32_t r, uint32_t g, uint32_t b) {
         const int width = TextWidth(ctx, canvas, GuestText(s));
-        Virtual(ctx, canvas, kSetColor, {r, g, b, 0xFF});
+        Virtual(ctx, canvas, kSetColor, {r / 2, g / 2, b / 2, 0xFF});  // drawn twice as bright
         Draw(ctx, canvas, 320 - width / 2, at, GuestText(s));
     };
     if (y > 0) {
@@ -465,7 +466,7 @@ Ref Menu() { return script::Player() ? Get<Ref>(script::Player(), "myHUD.GameMen
 
 Hook g_draw{"EchelonMainHUD.MainHUD.PostRender", [](script::Frame& f) {
     f.Original();
-    Notice(Menu(), f.Get<Ref>("C"));
+    Notice(Menu(), f.Get<Ref>("C"), true);
 }};
 Hook g_draw_paused{"EchelonMainHUD.s_GameMenu.PostRender", [](script::Frame& f) {
     f.Original();
@@ -503,7 +504,7 @@ void DrawPage(X86Context& ctx, uint32_t canvas, int x, int y, int w, int page) {
     const std::vector<int>& ids = Ids();
     const int pitch = std::min(TextHeight(ctx, canvas) + 1, 15);
     auto put = [&](int at, const std::string& s, uint32_t grey) {
-        Virtual(ctx, canvas, kSetColor, {grey, grey, grey, 0xFF});
+        Virtual(ctx, canvas, kSetColor, {grey / 2, grey / 2, grey / 2, 0xFF});  // drawn twice as bright
         Draw(ctx, canvas, at, y, GuestText(s));
     };
     for (int i = page * kPerPage; i < std::min(int(ids.size()), (page + 1) * kPerPage); ++i, y += 2 * pitch + 3) {
@@ -511,8 +512,8 @@ void DrawPage(X86Context& ctx, uint32_t canvas, int x, int y, int w, int page) {
         const Achievement& a = kList[id];
         const bool won = Unlocked(id);
         const std::string state = won ? "Unlocked" : a.goal > 1 ? std::to_string(std::min(Count(id), a.goal)) + "/" + std::to_string(a.goal) : "";
-        if (won) Virtual(ctx, canvas, kSetColor, {150, 158, 124, 0xFF});
-        else Virtual(ctx, canvas, kSetColor, {180, 180, 180, 0xFF});
+        if (won) Virtual(ctx, canvas, kSetColor, {75, 79, 62, 0xFF});
+        else Virtual(ctx, canvas, kSetColor, {90, 90, 90, 0xFF});
         Draw(ctx, canvas, x, y, GuestText(a.name));
         if (!state.empty()) Draw(ctx, canvas, x + w - TextWidth(ctx, canvas, GuestText(state)), y, GuestText(state));
         y += pitch;

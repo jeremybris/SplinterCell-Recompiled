@@ -246,7 +246,7 @@ script::Hook g_draw{"EGameMenuHUD.s_MissionFailed.PostRender", [](script::Frame&
         const uint32_t text = GuestText(std::string(lines[i][keys ? 1 : 0]) + ": " + lines[i][2]);
         const int w = TextWidth(ctx, canvas, text), x = kMiddle - w / 2;
         const bool lit = Ready() && g_ask == Ask::Nothing && cursor::Over(x - 8, y, w + 16, kPitch);
-        const uint32_t grey = lit || !cursor::Over(0, 0, 640, 480) ? 0xFF : 0xB0;
+        const uint32_t grey = lit || !cursor::Over(0, 0, 640, 480) ? 0xFF : 0x58;  // full from 0x80 on
         Virtual(ctx, canvas, kSetColor, {grey, grey, grey, uint32_t(alpha)});
         Draw(ctx, canvas, x, y, text);
         if (Ready()) cursor::Add({x - 8, y, w + 16, kPitch, {}, {{kKeys[i]}}});
