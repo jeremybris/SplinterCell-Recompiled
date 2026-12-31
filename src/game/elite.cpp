@@ -7,6 +7,7 @@
 //   The third alarm is the last. CIA HQ takes none until its server has been reached
 //   No checkpoints but the one at the start of each level, kept as LATEST: the mod has its automatic save there
 //   Two countdowns are shorter, wall mines go off after half a second
+#include "common/language.h"
 #include "common/enhanced.h"
 #include "core/host_file.h"
 #include "core/log.h"
@@ -108,7 +109,7 @@ script::Tick g_tick{[](const script::Moment& m) {
     if (g_seconds < 1.5f || !player || Get<bool>(player, "bStopInput") || Get<bool>(player, "bInCinematic") || Get<int>(script::PlayerPawn(), "Health") <= 0) return;
     g_keep = false;
     script::Call(player, "ConsoleCommand", {"SAVEGAME FILENAME=TEMP"});  // checkpoint.cpp keeps it beside the slots
-    if (OneAlarm()) script::Call(player, "SendTransmissionMessage", {"One alarm ends the mission until you reach the server.", 1});
+    if (OneAlarm()) script::Call(player, "SendTransmissionMessage", {language::Text("One alarm ends the mission until you reach the server."), 1});
 }};
 
 }  // namespace

@@ -603,6 +603,29 @@
       }
     },
     {
+      "id": "language",
+      "label": "Language",
+      "group": "Game",
+      "help": "Texts and voices. The disc has English and French.",
+      "choices": [
+        {
+          "label": "English",
+          "set": {
+            "language": "0"
+          }
+        },
+        {
+          "label": "French",
+          "set": {
+            "language": "1"
+          }
+        }
+      ],
+      "defaults": {
+        "language": "0"
+      }
+    },
+    {
       "id": "skip_intro",
       "label": "Skip intro videos",
       "group": "Game",

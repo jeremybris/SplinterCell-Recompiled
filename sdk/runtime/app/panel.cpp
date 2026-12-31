@@ -289,7 +289,7 @@ void StepRenderer(Settings& s, int step) {
     s.renderer = kRenderers[i];
 }
 
-std::atomic<bool> g_warning{false};  // GameInfo::above_60_warning waits for its OK
+std::atomic<const char*> g_warning{nullptr};  // waits for its OK
 
 bool Above60(uint32_t cap) {
     const uint32_t fps = CapFps(cap);
@@ -310,7 +310,7 @@ void Step(RowId id, int step, Settings& s) {
             const bool above = Above60(s.fps_cap);
             do StepTable(kFpsCaps, s.fps_cap, step);
             while (!FpsCapAllowed(s.fps_cap));
-            if (!above && Above60(s.fps_cap) && kGame.above_60_warning) g_warning = true;
+            if (!above && Above60(s.fps_cap) && kGame.above_60_warning) g_warning = kGame.above_60_warning;
             break;
         }
         case RowId::Msaa: StepTable(kMsaaValues, s.msaa, step); break;
@@ -678,9 +678,11 @@ void StepSettingsRow(const std::string& label, int step) {
     else ApplyHeld();
 }
 
-const char* Warning() { return g_warning.load(std::memory_order_relaxed) ? kGame.above_60_warning : nullptr; }
+const char* Warning() { return g_warning; }
 
-void CloseWarning() { g_warning = false; }
+void Warn(const char* text) { g_warning = text; }
+
+void CloseWarning() { g_warning = nullptr; }
 
 void SetHint(const char* text) { g_hint = text; }
 

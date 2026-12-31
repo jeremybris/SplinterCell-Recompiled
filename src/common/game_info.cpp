@@ -5,6 +5,7 @@
 #include "common/bindings.h"
 #include "common/enhanced.h"
 #include "common/extras.h"
+#include "common/language.h"
 #include "common/mouse.h"
 #include "kernel/kernel.h"
 
@@ -46,6 +47,7 @@ static void PercentRow(const char* label, uint32_t& value, uint32_t to = 400) {
 
 static void GameRows() {
     app::panel::Section("GAME");
+    language::Row();
     PercentRow("MOUSE SENSITIVITY", mouse::sensitivity);
     PercentRow("VERTICAL SENSITIVITY", mouse::vertical, 200);
     PercentRow("AIM SENSITIVITY", mouse::aim, 200);
@@ -60,11 +62,13 @@ static void GameRows() {
 static void RestoreGameRows() {
     mouse::sensitivity = mouse::vertical = mouse::aim = mouse::scope = 100;
     mouse::invert_x = mouse::invert_y = false;
+    language::Restore();
     g_sc_skip_intro = true;
     g_sc_hold_to_skip = true;
 }
 
 static void Init() {
+    language::Start();
     app::panel::SetColors({  // the green of the game's own screens
         .background = {0.04f, 0.06f, 0.03f, 0.96f},
         .border = {0.52f, 0.62f, 0.36f, 0.90f},
@@ -105,7 +109,8 @@ const app::GameInfo app::kGame = {
     .splash = L"splash",
     .missing = L"Put the game in the assets folder: its disc image (.iso), or default.xbe with its folders beside it.",
     .images = {{"default.xbe", "SplinterCell"}},
-    .options = {{"skip_intro", &g_sc_skip_intro, nullptr},
+    .options = {{"language", nullptr, &language::setting},
+                {"skip_intro", &g_sc_skip_intro, nullptr},
                 {"hold_to_skip", &g_sc_hold_to_skip, nullptr},
                 {"widescreen", nullptr, &app::g_widescreen},
                 {"fov", nullptr, &extras::fov},
@@ -131,4 +136,5 @@ const app::GameInfo app::kGame = {
     .pad = ScPadInput,
     .rumble = nullptr,
     .frame_aspect = ScFrameAspect,
+    .language = language::Console,
 };

@@ -67,8 +67,8 @@ std::string Time(int seconds) {
 std::string Difficulty() {
     const Ref player = script::Player();
     const bool hard = player && Get<int>(player, "playerInfo.Difficulty") > 0;
-    const std::string s = profile_mode::Elite() ? "Elite" : hard ? "Hard" : "Normal";
-    return profile_mode::Permadeath() ? s + " (Permadeath)" : s;
+    const std::string s = language::Text(profile_mode::Elite() ? "Elite" : hard ? "Hard" : "Normal");
+    return profile_mode::Permadeath() ? s + language::Text(" (Permadeath)") : s;
 }
 
 constexpr int kX = 70, kY = 15, kW = 500, kH = 450, kBar = 26;
@@ -83,9 +83,9 @@ void Achievements(X86Context& ctx, uint32_t menu, uint32_t canvas, int page) {
         SetColour(ctx, canvas, with);
         Draw(ctx, canvas, kX + (kW - w) / 2, y, GuestText(s));
     };
-    middle(kY + 10, achievements::Title("ACHIEVEMENTS " + std::to_string(page + 1) + "/" + std::to_string(achievements::Pages())), kTitle);
+    middle(kY + 10, achievements::Title(language::Text("ACHIEVEMENTS ") + std::to_string(page + 1) + "/" + std::to_string(achievements::Pages())), kTitle);
     achievements::DrawPage(ctx, canvas, 320 - kWide / 2 + 16, kY + kBar + 4, kWide - 32, page);
-    middle(kY + kH - 10 - TextHeight(ctx, canvas), std::string("LEFT / RIGHT: Page    ") + Button("B", "ESC") + ": Back", kText);
+    middle(kY + kH - 10 - TextHeight(ctx, canvas), language::Text("LEFT / RIGHT: Page    ") + Button("B", "ESC") + language::Text(": Back"), kText);
     W32(canvas + kFont, font);
     W32(canvas + kColor, colour);
 }
@@ -106,7 +106,7 @@ void Page(X86Context& ctx, uint32_t menu, uint32_t canvas, const std::string& hi
         SetColour(ctx, canvas, with);
         Draw(ctx, canvas, kX + (kW - w) / 2, y, GuestText(s));
     };
-    Middle(kY + 10, achievements::Title("MISSION STATISTICS"), kTitle);
+    Middle(kY + 10, achievements::Title(language::Text("MISSION STATISTICS")), kTitle);
     int y = kY + kBar + 3;
     auto Section = [&](const char* name) {
         y += 2;
@@ -148,7 +148,7 @@ void Page(X86Context& ctx, uint32_t menu, uint32_t canvas, const std::string& hi
     Count("Medkits Used:", c[stats::kMedkits]);
     y += 4;
     const std::string rating = std::to_string(ghost ? stats::Ghost(r) : stats::Stealth(r)) + "%";
-    Middle(y, (ghost ? "GHOST RATING: " : "STEALTH RATING: ") + rating, kTitle);
+    Middle(y, language::Text(ghost ? "GHOST RATING: " : "STEALTH RATING: ") + rating, kTitle);
     y += pitch;
     const std::string n = "." + std::to_string(mission);
     if (r.cheated) {
@@ -157,7 +157,7 @@ void Page(X86Context& ctx, uint32_t menu, uint32_t canvas, const std::string& hi
         Middle(y, "Not recorded: not begun at the first part", kSection);
     } else if (const std::string best = profile_file::Get((ghost ? "ghost" : "stealth") + n); !best.empty()) {
         const int time = profile_file::Number("time" + n);
-        Middle(y, "Best: " + best + "%" + (time ? "   " + Time(time) : ""), kSection);
+        Middle(y, language::Text("Best: ") + best + "%" + (time ? "   " + Time(time) : ""), kSection);
     }
     y += pitch;
     Middle(kY + kH - 10 - height, hint, kText);
@@ -205,7 +205,7 @@ script::Hook g_draw{"EGameMenuHUD.s_MissionComplete.PostRender", [](script::Fram
     if (g_last) Fill(ctx, f.self, canvas, 0, 0, 640, 480, 255);
     else f.Original();
     if (!g_ending || !canvas) return;
-    Page(ctx, f.self, canvas, std::string(Button("A", "ENTER")) + ": Continue");
+    Page(ctx, f.self, canvas, std::string(Button("A", "ENTER")) + language::Text(": Continue"));
 }};
 script::Hook g_keys{"EGameMenuHUD.s_MissionComplete.KeyEvent", [](script::Frame& f) {
     if (!g_ending) return f.Original();
@@ -226,7 +226,7 @@ script::Hook g_keys{"EGameMenuHUD.s_MissionComplete.KeyEvent", [](script::Frame&
 // ---- The pause menu
 
 int g_page = 0;
-std::string Hint() { return std::string(Button("BACK", "F1")) + (stats::mode.On() ? ": Statistics" : ": Achievements"); }
+std::string Hint() { return std::string(Button("BACK", "F1")) + language::Text(stats::mode.On() ? ": Statistics" : ": Achievements"); }
 int Pages() { return (stats::mode.On() ? 1 : 0) + (achievements::On() ? achievements::Pages() : 0); }  // the statistics come first
 
 uint32_t MenuOf(uint32_t hud) { return Get<Ref>(hud, "GameMenuHUD"); }
@@ -254,7 +254,7 @@ script::Hook g_pause_draw{"EchelonMainHUD.s_GameMenu.PostRender", [](script::Fra
         // a click at the left or right turns the page, one on the line below them closes it
         if (Pages() > 1) cursor::Box({{0, 0, 320, 440, {}, {{kLeft}}}, {320, 0, 320, 440, {}, {{kRight}}}, {0, 440, 640, 40, {}, {{kB}}}});
         else cursor::Box({{0, 0, 640, 480, {}, {{kB}}}});
-        if (g_page < first) return Page(ctx, menu, canvas, (Pages() > 1 ? "LEFT / RIGHT: Achievements    " : "") + std::string(Button("B", "ESC")) + ": Back");
+        if (g_page < first) return Page(ctx, menu, canvas, language::Text(Pages() > 1 ? "LEFT / RIGHT: Achievements    " : "") + std::string(Button("B", "ESC")) + language::Text(": Back"));
         return Achievements(ctx, menu, canvas, g_page - first);
     }
     if (!Free(menu)) return;

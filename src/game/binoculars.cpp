@@ -9,6 +9,7 @@
 #include <cstdio>
 #include <string>
 
+#include "common/language.h"
 #include "common/bindings.h"
 #include "common/controls.h"
 #include "common/enhanced.h"
@@ -183,7 +184,7 @@ void Compass(const Pen& pen, Ref pc) {
             if (std::fabs(x - kMiddle) < kHalf) pen.Box(x, kTop + (part ? 18.0f : 17.0f), 1, part ? 3.0f : 6.0f);
         }
         const float x = kMiddle + (float(i) - at) * kStep;
-        if (std::fabs(x - kMiddle) < kHalf - 8) pen.Text(kNames[i & 7], x, kTop, 0.5f);
+        if (std::fabs(x - kMiddle) < kHalf - 8) pen.Text(language::Text(kNames[i & 7]), x, kTop, 0.5f);
     }
 }
 

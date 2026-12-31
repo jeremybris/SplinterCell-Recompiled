@@ -101,7 +101,7 @@ X86_FUNC(sub_0014DC40) {
             constexpr float kSize = 22.0f;
             const float x = GF(canvas + kX), y = GF(canvas + kY);
             const int y_text = int(std::lround(y + (kSize - float(TextHeight(ctx, canvas))) / 2));
-            const uint32_t name = GuestText(key);
+            const uint32_t name = GuestRaw(key);
             g_icons = 0;
             Draw(ctx, canvas, int(x + kSize) - TextWidth(ctx, canvas, name), y_text, name);
             return Return(ctx, 0, 7);
@@ -110,7 +110,22 @@ X86_FUNC(sub_0014DC40) {
     __imp__sub_0014DC40(ctx, base);
 }
 
-// A text of the game's by its name: 0x14D9C0 (name; ret 4). The pause menu's tabs say to press the A button; only the English text is known here
+// Any text of the game's: 0x3F490 (section, key, file, language, whether it may be missing; returns one of 64 buffers). The disc
+// has some French ones with a hundred spaces behind them, and OK would stand far to the left of its button. The text that
+// runs over the turrets' screens keeps its own: it begins with spaces too
+X86_EXTERN_FUNC(__imp__sub_0003F490);
+X86_FUNC(sub_0003F490) {
+    __imp__sub_0003F490(ctx, base);
+    const uint32_t text = ctx.eax;
+    if (!language::French() || !text || R16(text) == ' ') return;
+    uint32_t n = 0;
+    while (n < 1024 && R16(text + 2 * n)) ++n;
+    uint32_t end = n;
+    while (end && R16(text + 2 * (end - 1)) == ' ') --end;
+    if (n < 1024 && n - end > 2) W16(text + 2 * end, 0);
+}
+
+// A text of the game's by its name: 0x14D9C0 (name; ret 4). The pause menu's tabs say to press the A button
 X86_EXTERN_FUNC(__imp__sub_0014D9C0);
 X86_FUNC(sub_0014D9C0) {
     constexpr uint32_t kHelp = 0x282D5C;  // HELP_BUTTON
@@ -119,8 +134,9 @@ X86_FUNC(sub_0014D9C0) {
     if (!help) return;
     std::string text;
     for (uint32_t at = ctx.eax; at && R16(at) && text.size() < 60; at += 2) text += char(R16(at));
-    const std::string button = "THE A BUTTON";
+    const bool french = language::French();  // "Appuyer A pour choisir"
+    const std::string button = french ? "APPUYER A " : "THE A BUTTON";
     std::string upper = text;
     for (char& c : upper) c = char(std::toupper(uint8_t(c)));
-    if (const size_t at = upper.find(button); at != std::string::npos) ctx.eax = GuestText(text.replace(at, button.size(), "ENTER"));
+    if (const size_t at = upper.find(button); at != std::string::npos) ctx.eax = GuestText(text.replace(at, button.size(), french ? "Appuyer ENTER " : "ENTER"));
 }

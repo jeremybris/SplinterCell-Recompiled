@@ -128,7 +128,7 @@ void Keep(X86Context& ctx, uint32_t engine, const std::string& path) {
     const std::string map = MapName(LevelInfo(engine));
     if (Lower(map) == "menu") return;  // no level to go back to
     // the slots' label: the map's name in the game's language, the date and the time, which the game takes as UTC
-    const uint32_t key = GuestText(map);
+    const uint32_t key = GuestRaw(map);
     std::string label = Text(CallGuest(ctx, 0x3F490, {kHud, key, kHudFile, 0, 0}));
     if (label.empty()) label = map;
     const std::time_t now = std::time(nullptr);
@@ -289,7 +289,7 @@ X86_FUNC(sub_00080E30) {
     if (g_reached && ++g_quiet > kFramesAfter) {
         g_reached = false;
         // the engine's command line, as the training's script uses it (this = engine + 0x2C; command, output; ret 8)
-        This(ctx, 0x80770, engine + 0x2C, {GuestText("SAVEGAME FILENAME=TEMP"), R32(kLogDevice)});
+        This(ctx, 0x80770, engine + 0x2C, {GuestRaw("SAVEGAME FILENAME=TEMP"), R32(kLogDevice)});
     }
     script::engine::Running(ctx, engine, seconds);
     ctx.ecx = engine;
@@ -399,7 +399,7 @@ X86_FUNC(sub_00166D27) {
         const bool chosen = R32(menu + kChosen) == kLatest && InList(menu);
         W32(canvas + kColor, R32(canvas + kDark));
         if (chosen) Highlight(ctx, menu, canvas, x + 10, line, 480);
-        Draw(ctx, canvas, x + 20, line, GuestText("LATEST: " + g_latest.label));
+        Draw(ctx, canvas, x + 20, line, GuestText(language::Text("LATEST: ") + g_latest.label));
     }
     if (g_standing_in) g_standing_in->Swap();
     cursor::AddList(menu, x, y + 5, w, 2 * TextHeight(ctx, canvas), 0, g_latest.there ? 4 : 3, kChosen, InList(menu));

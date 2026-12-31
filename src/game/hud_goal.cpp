@@ -8,6 +8,7 @@
 #include <algorithm>
 #include <string>
 
+#include "common/language.h"
 #include "common/enhanced.h"
 #include "hud_draw.h"
 #include "hud_shown.h"
@@ -175,7 +176,7 @@ script::Hook g_draw{"EQInvHUD.PostRender", [](script::Frame& f) {
         Set(pc, "CurrentGoalKey", "");
         f.Original();
         Set(pc, "CurrentGoalKey", key);
-        Set(hud, "sCurrentGoal", !code.empty() ? "This door's keypad code is: " + code : g_item_name);
+        Set(hud, "sCurrentGoal", !code.empty() ? language::Text("This door's keypad code is: ") + code : g_item_name);
         // it stays while Sam moves
         const script::Vector speed = Get<script::Vector>(pc, "EPawn.Velocity");
         Set(pc, "EPawn.Velocity", script::Vector{});

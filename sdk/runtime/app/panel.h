@@ -69,6 +69,7 @@ void StepSettingsRow(const std::string& label, int step);  // -1 or 1. The displ
 
 // What the player has to answer with OK before anything else in the panel or the game's menu, null for nothing. Any thread
 const char* Warning();
+void Warn(const char* text);  // sets it: a text that stays, such as a literal
 void CloseWarning();
 
 // What a tab draws with

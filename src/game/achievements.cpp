@@ -447,7 +447,7 @@ void Notice(Ref menu, uint32_t canvas, bool playing = false) {
     X86Context& ctx = script::Context();
     const uint32_t font = R32(canvas + kFont), colour = R32(canvas + kColor), style = R32(canvas + 0x70);
     if (const Ref small = Get<Ref>(canvas, "ETextFont")) W32(canvas + kFont, small);
-    const std::string title = std::string("Achievement: ") + a.name;
+    const std::string title = language::Text("Achievement: ") + a.name;
     const int height = TextHeight(ctx, canvas);
     const int w = std::max(TextWidth(ctx, canvas, GuestText(title)), TextWidth(ctx, canvas, GuestText(a.text))) + 28, h = 2 * height + 18;
     const int x = 320 - w / 2, y = playing ? 150 : int(-float(h) + (float(h) + 28) * in);
@@ -499,7 +499,7 @@ bool On() { return g_on.On(); }
 std::string Title(const std::string& usual) {
     if (g_queue.empty()) return usual;
     g_in_title = 2;
-    return std::string("Achievement: ") + kList[g_queue.front()].name;
+    return language::Text("Achievement: ") + kList[g_queue.front()].name;
 }
 int Pages() { return (int(Ids().size()) + kPerPage - 1) / kPerPage; }
 

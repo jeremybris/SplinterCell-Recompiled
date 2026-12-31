@@ -218,7 +218,7 @@ X86_FUNC(sub_001618E0) {
     for (int i = 0; i < int(kTabs); ++i) {
         // the game's names for its own two, in the console's language
         const uint32_t name = i < 2 ? This(ctx, 0x14D9C0, canvas, {i ? 0x283424u : 0x283430u}) : 0;
-        auto text = [&] { return name ? name : GuestText(kOurs[i - int(kFirst)].name); };
+        auto text = [&] { return name ? name : GuestRaw(kOurs[i - int(kFirst)].name); };
         const int middle = x + w * (2 * i + 1) / (2 * int(kTabs)), lit = std::min(140, w / int(kTabs) - 2);
         const int left = middle - TextWidth(ctx, canvas, text()) / 2;
         if (R32(menu + kTab) != uint32_t(i)) W32(canvas + kColor, R32(canvas + kDim));
@@ -255,7 +255,7 @@ X86_FUNC(sub_00165DD5) {
     for (int i = g_first; i < std::min(g_first + kRows, int(g_rows.size())); ++i, row_y += kRowPitch) {
         if (Heading(i) || Covered(i)) {
             W32(canvas + kColor, R32(canvas + kDark));
-            Draw(ctx, canvas, x + 10, row_y, GuestText(g_rows[size_t(i)].section));
+            Draw(ctx, canvas, x + 10, row_y, GuestRaw(g_rows[size_t(i)].section));
             continue;
         }
         const bool chosen = in_page && i == g_row;
@@ -263,12 +263,12 @@ X86_FUNC(sub_00165DD5) {
         else W32(canvas + kColor, R32(canvas + kDim));
         const std::string value = Short(g_rows[size_t(i)].value);
         // too long for the line: the label in the small font, the same whether the row is chosen or not
-        const int room = w - 48 - TextWidth(ctx, canvas, GuestText("<" + value + ">"));
-        const bool small = TextWidth(ctx, canvas, GuestText(g_rows[size_t(i)].label)) > room;
+        const int room = w - 48 - TextWidth(ctx, canvas, GuestRaw("<" + value + ">"));
+        const bool small = TextWidth(ctx, canvas, GuestRaw(g_rows[size_t(i)].label)) > room;
         if (small) W32(canvas + kFont, R32(canvas + kSmallFont));
-        Draw(ctx, canvas, x + 20, row_y, GuestText(g_rows[size_t(i)].label));
+        Draw(ctx, canvas, x + 20, row_y, GuestRaw(g_rows[size_t(i)].label));
         W32(canvas + kFont, R32(canvas + kBigFont));
-        const uint32_t text = GuestText(chosen && !g_rows[size_t(i)].greyed ? "<" + value + ">" : value);
+        const uint32_t text = GuestRaw(chosen && !g_rows[size_t(i)].greyed ? "<" + value + ">" : value);
         Draw(ctx, canvas, x + w - 20 - TextWidth(ctx, canvas, text), row_y, text);
         // the value goes back by a click on its < and on by one anywhere else
         const int by = int(std::count_if(g_rows.begin() + std::min(i, g_row), g_rows.begin() + std::max(i, g_row), [](const app::panel::MenuRow& r) { return !r.label.empty(); }));

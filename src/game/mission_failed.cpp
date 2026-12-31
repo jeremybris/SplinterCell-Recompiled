@@ -186,7 +186,7 @@ script::Hook g_key{"EGameMenuHUD.s_MissionFailed.KeyEvent", [](script::Frame& f)
     f.Return(true);
     X86Context& ctx = script::Context();
     const uint32_t menu = f.self, event = uint32_t(f.Get<int>("Action"));
-    const uint32_t key = CallGuest(ctx, 0x12A2F0, {GuestText(f.Get<std::string>("Key"))});  // the menus' number of a key
+    const uint32_t key = CallGuest(ctx, 0x12A2F0, {GuestRaw(f.Get<std::string>("Key"))});  // the menus' number of a key
     if (g_done || !Ready()) return;
     if (g_ask != Ask::Nothing) {
         const bool leave = event == kRelease && (key == kB || key == kBack);
@@ -257,7 +257,7 @@ script::Hook g_draw{"EGameMenuHUD.s_MissionFailed.PostRender", [](script::Frame&
     W32(canvas + kFont, R32(canvas + kBigFont));
     int y = kTop;
     for (size_t i = from; i < lines.size(); ++i, y += kPitch) {
-        const uint32_t text = GuestText(std::string(lines[i][keys ? 1 : 0]) + ": " + lines[i][2]);
+        const uint32_t text = GuestText(std::string(lines[i][keys ? 1 : 0]) + ": " + language::Text(lines[i][2]));
         const int w = TextWidth(ctx, canvas, text), x = kMiddle - w / 2;
         const bool lit = Ready() && g_ask == Ask::Nothing && cursor::Over(x - 8, y, w + 16, kPitch);
         const uint32_t grey = lit || !cursor::Over(0, 0, 640, 480) ? 0xFF : 0x58;  // full from 0x80 on

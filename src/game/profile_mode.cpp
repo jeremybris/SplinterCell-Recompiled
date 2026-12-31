@@ -53,10 +53,10 @@ void Paint(X86Context& ctx, uint32_t menu, uint32_t canvas) {
 }
 
 uint32_t Question() {
-    constexpr char kText[] = "Permadeath: a mission failed after the training ends this profile's progress. Its checkpoints go too. Make it?";
+    static const std::string kText = language::Text("Permadeath: a mission failed after the training ends this profile's progress. Its checkpoints go too. Make it?");
     static const uint32_t at = [] {
-        const uint32_t p = mem::AllocSystem(2 * sizeof(kText));
-        for (uint32_t i = 0; i < sizeof(kText); ++i) {
+        const uint32_t p = mem::AllocSystem(uint32_t(2 * kText.size() + 2));
+        for (uint32_t i = 0; i <= kText.size(); ++i) {
             const uint16_t c = uint8_t(kText[i]);
             std::memcpy(HostPtr(p + 2 * i), &c, 2);
         }

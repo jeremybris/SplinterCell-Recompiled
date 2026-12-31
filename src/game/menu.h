@@ -7,6 +7,7 @@
 #include <initializer_list>
 #include <string>
 
+#include "common/language.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"
 #include "xdk/hle.h"
@@ -44,8 +45,8 @@ inline uint32_t Bits(float f) {
 }
 
 // UTF-16, good until the next call
-inline uint32_t GuestText(const std::string& s) {
-    constexpr uint32_t kMax = 64;
+inline uint32_t GuestRaw(const std::string& s) {
+    constexpr uint32_t kMax = 128;
     static const uint32_t at = mem::AllocSystem(kMax * 2);
     const size_t n = std::min<size_t>(s.size(), kMax - 1);
     for (size_t i = 0; i <= n; ++i) {
@@ -54,6 +55,9 @@ inline uint32_t GuestText(const std::string& s) {
     }
     return at;
 }
+
+// a text of the port's own to be shown, in the game's language. GuestRaw is for names, keys, commands and the settings
+inline uint32_t GuestText(const std::string& english) { return GuestRaw(language::Text(english)); }
 
 inline int TextWidth(X86Context& ctx, uint32_t canvas, uint32_t text) {
     static const uint32_t size = mem::AllocSystem(8);

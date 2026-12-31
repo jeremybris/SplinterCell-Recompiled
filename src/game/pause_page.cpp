@@ -33,8 +33,8 @@ void Page(script::Frame& f) {
     W32(canvas + kColor, R32(canvas + kDark));  // the colour of the menu's own text
     // the game's field knows no more than Hard
     const std::string how = profile_mode::Elite() ? "Elite" : Get<int>(info, "Difficulty") > 0 ? "Hard" : "Normal";
-    Draw(ctx, canvas, 60, kY, GuestText("Profile: " + name));
-    Draw(ctx, canvas, 375, kY, GuestText("Difficulty: " + how));
+    Draw(ctx, canvas, 60, kY, GuestText(language::Text("Profile: ") + name));
+    Draw(ctx, canvas, 375, kY, GuestText(language::Text("Difficulty: ") + language::Text(how)));
 }
 script::Hook g_main{"EGameMenuHUD.s_MainMenu.PostRender", Page};
 script::Hook g_info{"EGameMenuHUD.s_GameInfo.PostRender", Page};

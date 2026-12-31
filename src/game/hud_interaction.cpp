@@ -19,9 +19,12 @@ enhanced::Option g_top_down{"HUD", "interactions_top_down", "INTERACTIONS FROM T
 constexpr int kBar = 17, kLetters = 20;
 
 std::string Capitals(std::string s) {
+    // the small letters of Latin-1 from 0xE0 on. The small font lacks capitals with accents, and the game's French does without
+    constexpr char kPlain[] = "AAAAAA\xE6" "CEEEEIIII\xF0NOOOOO\xF7\xF8UUUUY\xFE\xFF";
+    static_assert(sizeof(kPlain) == 33);
     for (char& c : s) {
         const uint8_t u = uint8_t(c);
-        c = char(u >= 0xE0 && u != 0xF7 && u != 0xFF ? u - 0x20 : std::toupper(u));  // Latin-1, as the game's font
+        c = u >= 0xE0 ? kPlain[u - 0xE0] : u < 0x80 ? char(std::toupper(u)) : c;
     }
     return s;
 }
