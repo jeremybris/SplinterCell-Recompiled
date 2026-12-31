@@ -13,6 +13,7 @@
 #include "common/controls.h"
 #include "common/enhanced.h"
 #include "gadgets.h"
+#include "hud_shown.h"
 
 namespace {
 
@@ -190,7 +191,7 @@ Hook g_draw{"EchelonMainHUD.DrawMainHUD", [](Frame& f) {
     const Ref pc = g_up ? Player() : 0;
     if (!pc) return f.Original();
     const Ref canvas = f.Get<Ref>("Canvas"), tgame = Get<Ref>(Level(), "TGAME");
-    if (!canvas || !tgame) return f.Original();
+    if (!canvas || !tgame || !hud::Shown(hud::Part::Scope)) return f.Original();
     const Pen pen{canvas, tgame, Get<int>(tgame, "pixel")};
     Set(canvas, "Style", 5);
     pen.Color(128, 128, 128);
