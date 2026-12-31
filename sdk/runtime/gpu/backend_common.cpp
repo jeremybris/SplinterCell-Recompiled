@@ -713,11 +713,14 @@ void FillLightConstants(const State& s, const FixedKey& fk, DrawConstants& c) {
     std::memcpy(c.mat, s.material.data(), sizeof(float) * 16);
     c.mat[4][0] = s.material[16];
     Color(s.rs[kRsAmbient], c.amb);
+    if (!(fk.light & 1)) return;
     // lights to view space
     const float* vm = s.transforms[kTsView].data();
     for (int i = 0; i < 8; i++) {
-        if (!((fk.types >> (i * 2)) & 3)) continue;
+        const uint32_t type = s.lights[size_t(i)][0] & 3;
+        if (!((s.light_enable >> i) & 1) || !type) continue;
         LightToView(s.lights[size_t(i)], vm, c.lt[i]);
+        c.lt[i][6][2] = float(type);
     }
 }
 
@@ -937,12 +940,14 @@ static void LogLateFrame(const Perf& was, double ms) {
 void LogStutter() {
     constexpr double kGapMs = 50;
     constexpr double kAwayMs = 10000;  // paused in the background
-    constexpr int kMostLines = 300;
+    constexpr int kMostLines = 300;    // for each kind: a loading screen that redraws every 50 ms leaves the long ones theirs
+    constexpr double kLongMs = 75;
     static PerfClock::time_point last = PerfClock::now();
     static Perf was;
-    static int lines = 0;
+    static int counts[2] = {};
     const Perf& p = g_perf;
     double ms = PerfMs(last);
+    int& lines = counts[ms >= kLongMs];
     double title = g_title_longest_us.exchange(0) / 1000.0;
     if (ms >= kGapMs && ms < kAwayMs && lines < kMostLines) {
         lines++;

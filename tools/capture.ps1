@@ -31,6 +31,7 @@ $root = Split-Path $PSScriptRoot -Parent
 New-Item -ItemType Directory -Force (Join-Path $root 'analysis') | Out-Null   # where the images go
 $build = Join-Path $root 'out\build\release'
 $out = $build
+if ($env:BUILD_FROM) { $build = Join-Path $root $env:BUILD_FROM }   # with -Slot: another build's copies, to compare
 if ($Slot -ge 0) {   # a copy of its own (hard links to the build), so captures can run side by side
     $out = Join-Path $root "out\sweep\$Slot"
     New-Item -ItemType Directory -Force (Join-Path $out 'assets') | Out-Null
@@ -53,6 +54,7 @@ $env:XBE_VERBOSE = if ($Verbose2) { '1' } else { '' }
 $env:SC_INPUT_SCRIPT = if ($Script) { (Resolve-Path $Script).Path } else { '' }
 $env:SC_INPUT_T0 = [string][DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()   # script times run on through the game's relaunches
 $env:XBE_CAPTURE_DIR = 'capture'
+$env:XBE_NO_ACTIVATE = if ($env:ACTIVATE) { '' } else { '1' }   # someone may be playing: the front is theirs
 $env:SC_LEVEL = $Level   # e.g. 1_3: starts in that level (src\game\hooks.cpp)
 Remove-Item $cap, (Join-Path $out 'logs'), (Join-Path $out 'CrashDumps') -Recurse -Force -ErrorAction SilentlyContinue
 $p = Start-Process -FilePath (Join-Path $out 'SplinterCell.exe') -WorkingDirectory $out -PassThru

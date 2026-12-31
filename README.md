@@ -165,7 +165,9 @@ Left out of the mod, because the disc lacks what they need: its extra missions, 
 
 ## Building
 
-Needs Visual Studio 2022 with Desktop development with C++, the C++ Clang tools and the C++ CMake tools. Put your disc image in `assets` as `SplinterCell.iso`, with its `default.xbe` beside it (`tools\xiso.py` can take it out), and run `tools\build.bat`. The program is written to `out\build\release`. `release.bat v0.2.0` packs it into a zip, without any game code.
+Needs Visual Studio 2022 with Desktop development with C++, the C++ Clang tools and the C++ CMake tools. Put your disc image in `assets` as `SplinterCell.iso`, with its `default.xbe` beside it (`tools\xiso.py` can take it out), and run `tools\build.bat`. The program is written to `out\build\release`. `release.bat v0.2.1` packs it into a zip, without any game code.
+
+`src\game\shader_list.inc` lists how the game was seen to draw, as settings and hashes without any of its shaders, so that they are built from your own disc image while the game starts and not in the middle of play. `vertex_programs.inc` beside it says which of its vertex programs the game was seen to use; these are made at the start too.
 
 ## Status
 
@@ -181,6 +183,7 @@ Not checked yet: a real keyboard and mouse, the menus' pointer in fullscreen, fi
 
 - `tools\test.sh <name> <seconds,...> [level] [input script]` runs a separate copy and saves pictures to `analysis\`. See the notes at its top.
 - `tools\scripts` holds the input scripts for it, for example `tools/test.sh quit 6,11,16 "" tools/scripts/quit-main.txt`.
+- `tools\shader_list.sh` records the kinds of draw the game makes, for the two lists in `src\game`. The notes at its top list the options.
 - `tools\sweep.sh` starts the levels, `tools\save_test.py` saves a checkpoint, `tools\panel_test.py` pictures Recomp Settings, `tools\clock.py` measures the level clock, `tools\turn.py` reads the view's angles.
 - `SC_SCRIPT_TEST=1` tries the hooks into the game's scripts (`src\game\script.h`) in a level and logs OK or FAILED for each part, `SC_SCRIPT_DO` reads and changes things in the scripts at given times, `SC_SCRIPT_DUMP` logs the code of a script function, `SC_SCRIPT_STATS=1` counts the calls. See `src\game\script_test.cpp`.
 - `SC_LEVEL=1_1_0Tbilisi` in the environment starts in that map. There is no profile then, so saving a checkpoint fails.

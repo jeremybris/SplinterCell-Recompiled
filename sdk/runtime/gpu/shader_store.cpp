@@ -14,7 +14,7 @@ namespace gpu {
 
 namespace {
 
-// changes with the compiler's settings or a record's layout: an older file is started over
+// changes with a record's layout, or when what an older file holds would be wrong: that file is started over
 constexpr char kMagic[8] = {'X', 'B', 'E', 'S', 'H', 'D', '0', '1'};
 constexpr uint32_t kMaxRecord = 16u << 20;
 
@@ -73,6 +73,7 @@ bool ShaderStore::Find(uint64_t key, std::vector<uint8_t>& data) {
 void ShaderStore::Add(uint64_t key, const void* data, size_t size) {
     if (!size || size > kMaxRecord) return;
     std::lock_guard lock(lock_);
+    if (closed_) return;
     Load();
     auto bytes = static_cast<const uint8_t*>(data);
     if (!records_.try_emplace(key, bytes, bytes + size).second) return;
@@ -84,6 +85,11 @@ void ShaderStore::Add(uint64_t key, const void* data, size_t size) {
         std::fwrite(out.data(), out.size(), 1, f);
         std::fclose(f);
     }
+}
+
+void ShaderStore::Close() {
+    std::lock_guard lock(lock_);
+    closed_ = true;
 }
 
 std::vector<std::vector<uint8_t>> ShaderStore::All() {
