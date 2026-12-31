@@ -3,6 +3,8 @@
 //
 // From Enhanced SC (MIT, (c) 2026 Joshhhuaaa; EPlayerController.uc, bCrouchDrop in the PlayerMove of each of these states).
 // Here the two keys trade places while the game's own function looks at them.
+#include "crouch_drop.h"
+
 #include "common/enhanced.h"
 #include "script.h"
 
@@ -62,3 +64,5 @@ script::Hook g_hooks[] = {
 static_assert(sizeof(g_hooks) / sizeof(g_hooks[0]) == sizeof(kStates) / sizeof(kStates[0]));
 
 }  // namespace
+
+bool crouch_drop::On() { return g_drops.On(); }
