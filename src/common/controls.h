@@ -38,10 +38,6 @@ bool KeyboardLast();  // the keyboard or the mouse was used after the controller
 // press that nobody takes within a quarter of a second is forgotten, so that it does not come true later
 bool TakeAction(int target);
 bool ActionHeld(int target);  // and while it is held down. Both false in a menu
-
-// The game's thread. What the game last got as its controller: 0 to 7 the analog buttons as bindings::Target has them, 16 to 23
-// the others in the pad's order
-bool PadHeld(int button);
 void SetWalkingSpeed(int step);  // 1 to 5, the wheel goes on from there
 
 // Any thread. A key or mouse button is down, or the script holds it; the wheel's two for a moment after a notch

@@ -175,7 +175,6 @@ struct Own {  // an action the game's side asks for
 };
 Own g_own[bindings::kTargets];
 bool g_interacts = false;
-input::Pad g_given;  // what the game got last
 
 int16_t Axis(int dir, int16_t current, float speed = 1.0f) { return dir ? int16_t(std::lround(float(dir) * speed * 32767.0f)) : current; }
 
@@ -244,7 +243,7 @@ void NotePad(const input::Pad& p) {
 enhanced::Option g_layout{"CONTROLS", "controller_layout", "CONTROLLER LAYOUT", {"XBOX", "ENHANCED", "PLAYSTATION"}, 0};
 enum { kXbox, kEnhanced, kPlayStation };
 
-// buttons are counted as in PadHeld, others are a bindings::Target of ours
+// 0 to 7 are the analog buttons, 16 to 23 the pad's others in its order, more than that are a bindings::Target of ours
 constexpr int kButtonBits = 16, kLeftStick = kButtonBits + 6, kRightStick = kButtonBits + 7, kOurs = 100;
 
 int MeaningOf(int button, View view) {
@@ -483,11 +482,6 @@ bool TakeAction(int target) {
 
 bool ActionHeld(int target) { return target >= 0 && target < bindings::kTargets && g_own[target].held; }
 
-bool PadHeld(int button) {
-    if (button < 0 || button >= 24) return false;
-    return button < 8 ? g_given.analog[button] >= 0x20 : button >= 16 && (g_given.buttons >> (button - 16) & 1);
-}
-
 void SetWalkingSpeed(int step) { g_speed = std::clamp(step, 1, int(std::size(kSpeeds))) - 1; }
 
 int TakeTyped() {
@@ -567,5 +561,4 @@ static void ReadPad(int port, input::Pad& p) {
 
 void ScPadInput(int port, input::Pad& p) {
     ReadPad(port, p);
-    if (port == 0) g_given = p;
 }
