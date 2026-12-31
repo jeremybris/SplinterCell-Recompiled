@@ -35,7 +35,7 @@ Hook g_jump{"EPattern.EventJump", [](Frame& f) {
                 const std::string cls = PathOf(ClassOf(f.self)), text = label.Text();
                 for (const JumpRule& r : Jumps()) {
                     if (!unreal::Same(cls, r.pattern) || (r.label && !unreal::Same(text, r.label))) continue;
-                    if (r.run(f.self)) return;
+                    if (r.run(f.self)) return LOGI("level: %s stays away from %s", cls.c_str(), text.c_str());
                 }
                 for (size_t i = 0; i < Waits().size(); ++i) {
                     const Wait& w = *Waits()[i];

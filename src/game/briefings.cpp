@@ -42,7 +42,7 @@ bool Later(Ref p) {
     g_here = Here();
     if (!g_here || Goal(g_here->goal) || Down(Named(g_here->cls, g_here->name))) return false;
     g_put_off[p] = 1;
-    // the alley's man goes his way meanwhile, as after the briefing
+    // the man in the alley goes his way meanwhile, as after the briefing
     if (!g_here->talk) Call(p, "SendPatternEvent", {Name("Group345"), Name("ECSWaitingA")});
     return true;
 }
@@ -74,6 +74,12 @@ Tick g_tick{[](const Moment& m) {
         if (now) Brief(p);
     }
 }};
+
+// and is not sent once more when the briefing ends
+Hook g_alley{"EPattern.SendPatternEvent", [](Frame& f) {
+                 const bool again = f.Get<Name>("JumpLabel") == Name("ECSWaitingA") && CodeAt(f.self) >= 0 && g_put_off.Find(f.self);
+                 if (!again) f.Original();
+             }};
 
 // inside the building before Lambert was done: his speech goes on, the goal is done
 OnJump g_inside{"P_2_2_1_Ktech_Communications", "InfiltrateDone", [](Ref p) {
