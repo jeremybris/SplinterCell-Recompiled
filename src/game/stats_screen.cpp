@@ -9,6 +9,7 @@
 #include <string>
 
 #include "achievements.h"
+#include "core/host_file.h"
 #include "menu.h"
 #include "mission_stats.h"
 #include "profile_file.h"

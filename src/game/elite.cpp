@@ -8,6 +8,7 @@
 //   No checkpoints but the one at the start of each level, kept as LATEST: the mod has its automatic save there
 //   Two countdowns are shorter, wall mines go off after half a second
 #include "common/enhanced.h"
+#include "core/host_file.h"
 #include "core/log.h"
 #include "kernel/kernel.h"
 #include "kernel/memory.h"

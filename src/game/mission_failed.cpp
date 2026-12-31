@@ -14,6 +14,7 @@
 
 #include "common/controls.h"
 #include "common/enhanced.h"
+#include "core/host_file.h"
 #include "core/log.h"
 #include "menu.h"
 #include "script.h"
