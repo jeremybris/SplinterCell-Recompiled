@@ -43,8 +43,9 @@ Ref Root(std::string& path) {
     if (unreal::Same(first, "Sam")) return PlayerPawn();
     if (unreal::Same(first, "Level")) return Level();
     if (unreal::Same(first, "Last")) return g_last;
-    const std::vector<Ref> all = Actors(first.c_str());
-    return all.empty() ? 0 : all[0];
+    const size_t sign = first.find('#'), n = sign == std::string::npos ? 0 : size_t(std::atoi(first.c_str() + sign + 1));  // EPawn#2: the third
+    const std::vector<Ref> all = Actors(first.substr(0, sign).c_str());
+    return n < all.size() ? all[n] : 0;
 }
 
 Ref Object(std::string path) {

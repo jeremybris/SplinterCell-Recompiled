@@ -111,7 +111,7 @@ void Page(X86Context& ctx, uint32_t menu, uint32_t canvas, const char* hint) {
     auto Line = [&](const char* name, const std::string& value) {
         SetColour(ctx, canvas, kText);
         Draw(ctx, canvas, kX + 26, y, GuestText(name));
-        Draw(ctx, canvas, kX + kW * 64 / 100, y, GuestText(value));
+        Draw(ctx, canvas, std::min(kX + kW * 64 / 100, kX + kW - 14 - TextWidth(ctx, canvas, GuestText(value))), y, GuestText(value));
         y += pitch;
     };
     auto Count = [&](const char* name, int value) { Line(name, std::to_string(value)); };
