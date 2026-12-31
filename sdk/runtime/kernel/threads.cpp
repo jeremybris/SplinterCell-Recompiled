@@ -70,6 +70,7 @@ void Register(const ThreadRef& t) {
 
 void Unregister(Thread* t) {
     std::lock_guard<std::mutex> lock(g_threads_lock);
+    t->ctx = nullptr;  // it is on the host thread's stack
     g_threads.erase(std::remove_if(g_threads.begin(), g_threads.end(), [t](const ThreadRef& r) { return r.get() == t; }),
                     g_threads.end());
 }
@@ -136,9 +137,10 @@ Thread* Current() { return t_current.get(); }
 ThreadRef CurrentRef() { return t_current; }
 X86Context& CurrentContext() { return *t_current->ctx; }
 
-std::vector<ThreadRef> Threads() {
+void EachThread(const std::function<void(Thread&)>& run) {
     std::lock_guard<std::mutex> lock(g_threads_lock);
-    return g_threads;
+    for (const ThreadRef& t : g_threads)
+        if (t->ctx) run(*t);
 }
 
 struct StartInfo {

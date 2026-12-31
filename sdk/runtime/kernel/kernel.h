@@ -189,7 +189,7 @@ uint32_t Suspend(Thread& t);  // previous count; another thread stops at its nex
 void SuspendPoint();           // blocks the current thread while it is suspended
 bool RunApcs(Thread& t);
 void QueueApc(Thread& t, uint32_t routine, uint32_t a1, uint32_t a2, uint32_t a3);
-std::vector<ThreadRef> Threads();
+void EachThread(const std::function<void(Thread&)>& run);  // those with a ctx; none starts or ends before it returns
 std::vector<ObjectRef> WaitsOn(const Thread& t);  // what its kernel wait blocks on, empty while it runs
 
 // files
